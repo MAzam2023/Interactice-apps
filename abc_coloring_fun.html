@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ABC Coloring Fun! (Ages 3–7)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Fredoka', 'Comic Sans MS', ui-rounded, system-ui, sans-serif;
+      background: linear-gradient(180deg, #FFF9EB 0%, #F0F9FF 100%);
+      min-height: 100vh;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .letter-btn {
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+    }
+    .letter-btn:hover {
+      transform: translateY(-2px) scale(1.05);
+    }
+    .letter-btn:active {
+      transform: scale(0.95);
+    }
+    .letter-btn.active {
+      transform: scale(1.08);
+      box-shadow: 0 6px 0 #D97706;
+    }
+
+    .swatch-btn {
+      transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
+    }
+    .swatch-btn:hover {
+      transform: scale(1.12);
+    }
+    .swatch-btn.selected {
+      transform: scale(1.22) translateY(-4px);
+      box-shadow: 0 0 0 4px #FFFFFF, 0 0 0 8px #1E293B;
+    }
+
+    svg.coloring-svg {
+      width: 100%;
+      height: 360px;
+      max-height: 440px;
+      display: block;
+    }
+
+    svg.coloring-svg .colorable {
+      cursor: pointer;
+      transition: filter 0.12s ease, opacity 0.12s ease;
+    }
+    svg.coloring-svg .colorable:hover {
+      filter: brightness(0.94);
+    }
+    svg.coloring-svg .colorable:active {
+      opacity: 0.85;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.94) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .pop-in {
+      animation: popIn 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="text-slate-800 pb-10">
+
+  <!-- Header -->
+  <header class="bg-white/90 backdrop-blur border-b-4 border-amber-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center shadow-md text-white text-2xl font-bold">
+          🎨
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold text-slate-900 leading-tight">ABC Coloring Fun</h1>
+          <p class="text-xs sm:text-sm text-slate-500 font-medium">Pick a letter, color 3 shapes &amp; save your art!</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="soundToggleBtn" type="button" class="px-3 py-2 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-800 font-semibold text-sm flex items-center gap-1.5 transition" aria-label="Toggle sound">
+          <span id="soundIcon">🔊</span>
+          <span class="hidden sm:inline" id="soundLabel">Sound On</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 pt-5 space-y-6">
+
+    <!-- Step 1: Select a letter (A to Z) -->
+    <section aria-labelledby="selectLetterHeading" class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border-4 border-sky-200">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 id="selectLetterHeading" class="text-lg sm:text-xl font-bold text-sky-900 flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-sky-500 text-white text-sm font-bold">1</span>
+          Select a letter
+        </h2>
+        <div class="text-sm font-semibold text-amber-700 bg-amber-100 px-3 py-1 rounded-full">
+          Selected: <span id="currentLetterBadge" class="font-bold text-amber-900">A</span>
+        </div>
+      </div>
+
+      <div id="alphabetGrid" class="grid grid-cols-7 sm:grid-cols-9 lg:grid-cols-[repeat(13,minmax(0,1fr))] gap-2">
+        <!-- A-Z buttons injected by JS -->
+      </div>
+    </section>
+
+    <!-- Step 2: Color Palette -->
+    <section aria-labelledby="paletteHeading" class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border-4 border-pink-200 sticky top-[72px] z-20">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <h2 id="paletteHeading" class="text-lg sm:text-xl font-bold text-pink-900 flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-pink-500 text-white text-sm font-bold">2</span>
+          Pick a color
+        </h2>
+        <div class="flex items-center gap-2 text-sm font-semibold text-slate-600">
+          <span>Active color:</span>
+          <span id="activeColorPreview" class="inline-block w-6 h-6 rounded-full border-2 border-slate-800 shadow-sm" style="background-color: #EF4444;"></span>
+          <span id="activeColorName" class="text-slate-800 font-bold">Red</span>
+        </div>
+      </div>
+
+      <div id="paletteContainer" class="flex flex-wrap items-center gap-3 pt-1.5">
+        <!-- Color swatches injected by JS -->
+      </div>
+    </section>
+
+    <!-- Step 3: 3 Shapes (Animal, Fruit, Bird) -->
+    <section aria-labelledby="shapesHeading">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 id="shapesHeading" class="text-lg sm:text-xl font-bold text-emerald-900 flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-emerald-500 text-white text-sm font-bold">3</span>
+          Tap parts of each shape to color!
+        </h2>
+        <button id="resetAllBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold text-sm transition">
+          ↺ Clear All 3 Shapes
+        </button>
+      </div>
+
+      <div id="shapesGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- 3 Shape Cards injected by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Download Modal -->
+  <div id="downloadModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-4 border-amber-300 space-y-4 pop-in">
+      <div class="flex items-center justify-between">
+        <h3 id="modalTitle" class="text-xl font-bold text-slate-900">Save Your Colored Picture!</h3>
+        <button id="closeModalBtn" type="button" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-lg flex items-center justify-center" aria-label="Close">✕</button>
+      </div>
+
+      <div id="modalPreviewBox" class="bg-slate-50 rounded-2xl border-2 border-slate-200 p-3 flex items-center justify-center h-48">
+        <!-- Live SVG preview -->
+      </div>
+
+      <div>
+        <label for="fileNameInput" class="block text-sm font-bold text-slate-700 mb-1.5">
+          Give your picture a name:
+        </label>
+        <div class="flex items-center gap-2">
+          <input id="fileNameInput" type="text" maxlength="40" placeholder="My-Coloring" class="w-full px-4 py-2.5 rounded-xl border-2 border-sky-300 focus:border-sky-500 focus:outline-none text-base font-semibold text-slate-800" />
+          <span class="text-sm font-bold text-slate-400">.png</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 pt-1">
+        <button id="cancelDownloadBtn" type="button" class="flex-1 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-base transition">
+          Cancel
+        </button>
+        <button id="confirmDownloadBtn" type="button" class="flex-1 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-base shadow-md transition flex items-center justify-center gap-2">
+          <span>⬇</span> Download
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-xl font-semibold text-sm">
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. AUDIO (Gentle Kid-Friendly Web Audio Effects)
+    // =========================================================================
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function playTone(freq, duration = 0.08, type = 'sine', vol = 0.12) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          audioCtx = new Ctx();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {
+        // Ignore audio errors
+      }
+    }
+
+    function playPop() { playTone(520 + Math.random() * 180, 0.08, 'sine', 0.12); }
+    function playSelect() { playTone(660, 0.09, 'triangle', 0.11); }
+    function playSuccess() {
+      playTone(523, 0.1, 'triangle', 0.12);
+      setTimeout(() => playTone(659, 0.1, 'triangle', 0.12), 90);
+      setTimeout(() => playTone(784, 0.16, 'triangle', 0.12), 180);
+    }
+
+    // =========================================================================
+    // 2. COLOR PALETTE
+    // =========================================================================
+    const PALETTE = [
+      { name: 'Red', hex: '#EF4444' },
+      { name: 'Orange', hex: '#F97316' },
+      { name: 'Yellow', hex: '#FACC15' },
+      { name: 'Lime', hex: '#84CC16' },
+      { name: 'Green', hex: '#22C55E' },
+      { name: 'Teal', hex: '#14B8A6' },
+      { name: 'Sky Blue', hex: '#38BDF8' },
+      { name: 'Blue', hex: '#3B82F6' },
+      { name: 'Purple', hex: '#A855F7' },
+      { name: 'Pink', hex: '#EC4899' },
+      { name: 'Peach', hex: '#FDBA74' },
+      { name: 'Brown', hex: '#A16207' },
+      { name: 'Gray', hex: '#94A3B8' },
+      { name: 'Black', hex: '#1E293B' },
+      { name: 'Eraser (White)', hex: '#FFFFFF' }
+    ];
+
+    let selectedColor = PALETTE[0];
+    let selectedLetter = 'A';
+
+    // =========================================================================
+    // 3. OUTLINE SVG BUILDERS (Black Outlines, White Fillable Parts)
+    // =========================================================================
+    // Every fillable part has class="colorable" fill="#FFFFFF" stroke="#111827" stroke-width="4"
+    const S = 'class="colorable" fill="#FFFFFF" stroke="#111827" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
+    const D = 'fill="#111827" pointer-events="none"'; // Non-clickable eyes/dots
+    const L = 'fill="none" stroke="#111827" stroke-width="3.5" stroke-linecap="round" pointer-events="none"'; // Decorative lines
+
+    // Helper templates & custom species builders so every single one of 78 items is distinct & recognizable!
+    function buildAnimalSVG(letter, name) {
+      switch (letter) {
+        case 'A': // Alligator
+          return `
+            <path ${S} d="M35,145 Q20,165 45,168 L65,155 Z"/>
+            <path ${S} d="M55,140 C55,105 125,100 165,115 L215,120 C225,122 225,136 212,138 L168,142 C155,160 75,165 55,140 Z"/>
+            <path ${S} d="M80,145 Q115,162 150,145 L145,135 Q115,145 85,135 Z"/>
+            <polygon ${S} points="78,108 88,92 98,106"/>
+            <polygon ${S} points="102,104 112,88 122,104"/>
+            <polygon ${S} points="126,105 136,90 146,107"/>
+            <ellipse ${S} cx="80" cy="166" rx="14" ry="10"/>
+            <ellipse ${S} cx="145" cy="166" rx="14" ry="10"/>
+            <circle ${S} cx="176" cy="112" r="10"/>
+            <circle ${D} cx="178" cy="112" r="4"/>
+            <polygon ${S} points="182,139 187,148 192,139"/>
+            <polygon ${S} points="198,138 203,147 208,138"/>
+          `;
+        case 'B': // Bear
+          return `
+            <circle ${S} cx="75" cy="65" r="20"/>
+            <circle ${S} cx="165" cy="65" r="20"/>
+            <circle ${S} cx="75" cy="65" r="10"/>
+            <circle ${S} cx="165" cy="65" r="10"/>
+            <ellipse ${S} cx="120" cy="160" rx="52" ry="50"/>
+            <ellipse ${S} cx="120" cy="165" rx="30" ry="32"/>
+            <circle ${S} cx="120" cy="95" r="45"/>
+            <ellipse ${S} cx="120" cy="108" rx="20" ry="15"/>
+            <ellipse ${S} cx="120" cy="102" rx="8" ry="6"/>
+            <ellipse ${S} cx="72" cy="155" rx="16" ry="22"/>
+            <ellipse ${S} cx="168" cy="155" rx="16" ry="22"/>
+            <ellipse ${S} cx="88" cy="202" rx="18" ry="14"/>
+            <ellipse ${S} cx="152" cy="202" rx="18" ry="14"/>
+            <circle ${D} cx="102" cy="86" r="4.5"/>
+            <circle ${D} cx="138" cy="86" r="4.5"/>
+          `;
+        case 'C': // Cat
+          return `
+            <path ${S} d="M165,175 Q215,170 205,120 Q200,105 188,112 Q195,155 160,162 Z"/>
+            <ellipse ${S} cx="120" cy="165" rx="44" ry="45"/>
+            <ellipse ${S} cx="120" cy="170" rx="24" ry="28"/>
+            <polygon ${S} points="72,85 68,38 104,64"/>
+            <polygon ${S} points="168,85 172,38 136,64"/>
+            <circle ${S} cx="120" cy="95" r="42"/>
+            <polygon ${S} points="114,100 126,100 120,108"/>
+            <ellipse ${S} cx="96" cy="205" rx="15" ry="11"/>
+            <ellipse ${S} cx="144" cy="205" rx="15" ry="11"/>
+            <circle ${D} cx="103" cy="88" r="4.5"/>
+            <circle ${D} cx="137" cy="88" r="4.5"/>
+            <path ${L} d="M85,100 L60,95 M85,108 L60,110 M155,100 L180,95 M155,108 L180,110"/>
+          `;
+        case 'D': // Dog
+          return `
+            <path ${S} d="M165,165 Q205,140 198,122 Q188,118 175,145 Z"/>
+            <ellipse ${S} cx="120" cy="165" rx="46" ry="44"/>
+            <rect ${S} x="88" y="128" width="64" height="14" rx="7"/>
+            <circle ${S} cx="120" cy="144" r="8"/>
+            <ellipse ${S} cx="68" cy="100" rx="16" ry="34" transform="rotate(14 68 100)"/>
+            <ellipse ${S} cx="172" cy="100" rx="16" ry="34" transform="rotate(-14 172 100)"/>
+            <circle ${S} cx="120" cy="92" r="42"/>
+            <ellipse ${S} cx="120" cy="106" rx="22" ry="16"/>
+            <ellipse ${S} cx="120" cy="98" rx="9" ry="6"/>
+            <ellipse ${S} cx="92" cy="204" rx="16" ry="11"/>
+            <ellipse ${S} cx="148" cy="204" rx="16" ry="11"/>
+            <circle ${D} cx="102" cy="82" r="4.5"/>
+            <circle ${D} cx="138" cy="82" r="4.5"/>
+          `;
+        case 'E': // Elephant
+          return `
+            <ellipse ${S} cx="62" cy="102" rx="34" ry="44"/>
+            <ellipse ${S} cx="178" cy="102" rx="34" ry="44"/>
+            <ellipse ${S} cx="64" cy="104" rx="20" ry="28"/>
+            <ellipse ${S} cx="176" cy="104" rx="20" ry="28"/>
+            <ellipse ${S} cx="120" cy="162" rx="48" ry="42"/>
+            <rect ${S} x="80" y="182" width="24" height="28" rx="8"/>
+            <rect ${S} x="136" y="182" width="24" height="28" rx="8"/>
+            <circle ${S} cx="120" cy="96" r="40"/>
+            <path ${S} d="M110,104 Q108,148 135,154 Q152,154 148,140 Q130,140 128,104 Z"/>
+            <circle ${D} cx="102" cy="86" r="4.5"/>
+            <circle ${D} cx="138" cy="86" r="4.5"/>
+          `;
+        case 'F': // Fox
+          return `
+            <path ${S} d="M155,175 Q215,175 210,115 Q185,115 162,155 Z"/>
+            <path ${S} d="M196,118 Q212,115 208,136 Q192,134 196,118 Z"/>
+            <ellipse ${S} cx="115" cy="165" rx="40" ry="42"/>
+            <ellipse ${S} cx="115" cy="168" rx="22" ry="28"/>
+            <polygon ${S} points="74,80 65,34 102,58"/>
+            <polygon ${S} points="156,80 165,34 128,58"/>
+            <path ${S} d="M70,88 Q115,45 160,88 Q145,126 115,128 Q85,126 70,88 Z"/>
+            <path ${S} d="M74,95 Q95,95 115,126 Q85,124 74,95 Z"/>
+            <path ${S} d="M156,95 Q135,95 115,126 Q145,124 156,95 Z"/>
+            <circle ${S} cx="115" cy="124" r="7"/>
+            <circle ${D} cx="98" cy="86" r="4"/>
+            <circle ${D} cx="132" cy="86" r="4"/>
+          `;
+        case 'G': // Giraffe
+          return `
+            <rect ${S} x="104" y="88" width="28" height="82" rx="10"/>
+            <ellipse ${S} cx="130" cy="172" rx="44" ry="30"/>
+            <rect ${S} x="96" y="190" width="16" height="34" rx="6"/>
+            <rect ${S} x="148" y="190" width="16" height="34" rx="6"/>
+            <line x1="108" y1="45" x2="104" y2="30" stroke="#111827" stroke-width="4"/>
+            <line x1="128" y1="45" x2="132" y2="30" stroke="#111827" stroke-width="4"/>
+            <circle ${S} cx="104" cy="28" r="6"/>
+            <circle ${S} cx="132" cy="28" r="6"/>
+            <ellipse ${S} cx="88" cy="60" rx="12" ry="7"/>
+            <ellipse ${S} cx="148" cy="60" rx="12" ry="7"/>
+            <ellipse ${S} cx="118" cy="68" rx="28" ry="26"/>
+            <ellipse ${S} cx="118" cy="80" rx="18" ry="12"/>
+            <circle ${S} cx="118" cy="120" r="8"/>
+            <circle ${S} cx="118" cy="148" r="7"/>
+            <circle ${S} cx="136" cy="172" r="10"/>
+            <circle ${S} cx="158" cy="166" r="8"/>
+            <circle ${D} cx="106" cy="62" r="4"/>
+            <circle ${D} cx="130" cy="62" r="4"/>
+          `;
+        case 'H': // Hippo
+          return `
+            <circle ${S} cx="80" cy="58" r="12"/>
+            <circle ${S} cx="160" cy="58" r="12"/>
+            <ellipse ${S} cx="120" cy="162" rx="58" ry="44"/>
+            <rect ${S} x="76" y="190" width="24" height="24" rx="8"/>
+            <rect ${S} x="140" y="190" width="24" height="24" rx="8"/>
+            <circle ${S} cx="120" cy="90" r="42"/>
+            <ellipse ${S} cx="120" cy="112" rx="38" ry="24"/>
+            <circle ${S} cx="102" cy="108" r="6"/>
+            <circle ${S} cx="138" cy="108" r="6"/>
+            <circle ${D} cx="100" cy="76" r="4.5"/>
+            <circle ${D} cx="140" cy="76" r="4.5"/>
+          `;
+        case 'I': // Iguana
+          return `
+            <path ${S} d="M45,155 Q20,140 35,122 Q45,140 65,145 Z"/>
+            <path ${S} d="M60,140 C65,105 130,98 165,112 L195,122 C208,128 202,145 186,145 L158,145 C140,162 75,162 60,140 Z"/>
+            <path ${S} d="M158,145 Q170,168 182,145 Z"/>
+            <polygon ${S} points="82,107 90,88 98,105"/>
+            <polygon ${S} points="104,103 112,84 120,103"/>
+            <polygon ${S} points="126,104 134,86 142,106"/>
+            <ellipse ${S} cx="88" cy="166" rx="14" ry="10"/>
+            <ellipse ${S} cx="145" cy="166" rx="14" ry="10"/>
+            <circle ${S} cx="176" cy="126" r="8"/>
+            <circle ${D} cx="177" cy="126" r="3.5"/>
+          `;
+        case 'J': // Jaguar
+          return `
+            <path ${S} d="M168,175 Q215,165 205,120 Q195,115 170,158 Z"/>
+            <ellipse ${S} cx="120" cy="164" rx="46" ry="42"/>
+            <circle ${S} cx="78" cy="60" r="14"/>
+            <circle ${S} cx="162" cy="60" r="14"/>
+            <circle ${S} cx="120" cy="92" r="42"/>
+            <ellipse ${S} cx="120" cy="105" rx="18" ry="13"/>
+            <circle ${S} cx="98" cy="155" r="8"/>
+            <circle ${S} cx="140" cy="158" r="8"/>
+            <circle ${S} cx="120" cy="180" r="8"/>
+            <ellipse ${S} cx="90" cy="202" rx="16" ry="11"/>
+            <ellipse ${S} cx="150" cy="202" rx="16" ry="11"/>
+            <circle ${D} cx="102" cy="84" r="4.5"/>
+            <circle ${D} cx="138" cy="84" r="4.5"/>
+          `;
+        case 'K': // Kangaroo
+          return `
+            <path ${S} d="M155,175 Q212,185 215,155 Q195,158 158,158 Z"/>
+            <ellipse ${S} cx="115" cy="158" rx="42" ry="48"/>
+            <path ${S} d="M88,162 Q115,152 142,162 Q142,195 115,195 Q88,195 88,162 Z"/>
+            <circle ${S} cx="115" cy="146" r="14"/>
+            <ellipse ${S} cx="95" cy="52" rx="10" ry="26" transform="rotate(-15 95 52)"/>
+            <ellipse ${S} cx="135" cy="52" rx="10" ry="26" transform="rotate(15 135 52)"/>
+            <ellipse ${S} cx="115" cy="88" rx="28" ry="26"/>
+            <ellipse ${S} cx="86" cy="208" rx="22" ry="10"/>
+            <ellipse ${S} cx="144" cy="208" rx="22" ry="10"/>
+            <circle ${D} cx="104" cy="82" r="4"/>
+            <circle ${D} cx="126" cy="82" r="4"/>
+          `;
+        case 'L': // Lion
+          return `
+            <path ${S} d="M168,175 Q210,165 202,125" fill="none"/>
+            <ellipse ${S} cx="120" cy="170" rx="44" ry="38"/>
+            <circle ${S} cx="120" cy="95" r="56"/>
+            <circle ${S} cx="78" cy="56" r="14"/>
+            <circle ${S} cx="162" cy="56" r="14"/>
+            <circle ${S} cx="120" cy="95" r="38"/>
+            <ellipse ${S} cx="120" cy="108" rx="18" ry="13"/>
+            <polygon ${S} points="114,102 126,102 120,110"/>
+            <ellipse ${S} cx="92" cy="204" rx="16" ry="11"/>
+            <ellipse ${S} cx="148" cy="204" rx="16" ry="11"/>
+            <circle ${D} cx="104" cy="86" r="4.5"/>
+            <circle ${D} cx="136" cy="86" r="4.5"/>
+          `;
+        case 'M': // Monkey
+          return `
+            <path ${S} d="M162,175 Q215,175 210,125 Q200,112 188,125" fill="none"/>
+            <circle ${S} cx="68" cy="90" r="18"/>
+            <circle ${S} cx="172" cy="90" r="18"/>
+            <ellipse ${S} cx="120" cy="162" rx="42" ry="44"/>
+            <ellipse ${S} cx="120" cy="165" rx="26" ry="30"/>
+            <circle ${S} cx="120" cy="90" r="40"/>
+            <path ${S} d="M90,92 Q105,68 120,82 Q135,68 150,92 Q150,122 120,122 Q90,122 90,92 Z"/>
+            <ellipse ${S} cx="90" cy="204" rx="16" ry="11"/>
+            <ellipse ${S} cx="150" cy="204" rx="16" ry="11"/>
+            <circle ${D} cx="105" cy="90" r="4"/>
+            <circle ${D} cx="135" cy="90" r="4"/>
+          `;
+        case 'N': // Narwhal
+          return `
+            <polygon ${S} points="168,118 225,92 174,132"/>
+            <path ${S} d="M55,140 C55,95 145,90 175,125 C185,145 165,170 115,170 C75,170 55,158 55,140 Z"/>
+            <path ${S} d="M68,155 Q115,172 162,150 Q145,168 115,168 Q80,168 68,155 Z"/>
+            <path ${S} d="M55,140 L26,120 Q36,140 26,160 Z"/>
+            <ellipse ${S} cx="115" cy="168" rx="16" ry="10" transform="rotate(20 115 168)"/>
+            <circle ${D} cx="150" cy="126" r="4.5"/>
+          `;
+        case 'O': // Octopus
+          return `
+            <path ${S} d="M72,135 Q40,165 55,185 Q70,192 85,155 Z"/>
+            <path ${S} d="M95,142 Q75,188 92,198 Q108,198 110,148 Z"/>
+            <path ${S} d="M130,148 Q132,198 148,198 Q165,188 145,142 Z"/>
+            <path ${S} d="M155,155 Q170,192 185,185 Q200,165 168,135 Z"/>
+            <circle ${S} cx="120" cy="98" r="50"/>
+            <circle ${S} cx="92" cy="78" r="8"/>
+            <circle ${S} cx="145" cy="72" r="6"/>
+            <circle ${D} cx="102" cy="102" r="5"/>
+            <circle ${D} cx="138" cy="102" r="5"/>
+            <path ${L} d="M110,116 Q120,125 130,116"/>
+          `;
+        case 'P': // Panda
+          return `
+            <circle ${S} cx="75" cy="60" r="18"/>
+            <circle ${S} cx="165" cy="60" r="18"/>
+            <ellipse ${S} cx="120" cy="162" rx="48" ry="46"/>
+            <ellipse ${S} cx="74" cy="155" rx="16" ry="22"/>
+            <ellipse ${S} cx="166" cy="155" rx="16" ry="22"/>
+            <circle ${S} cx="120" cy="95" r="44"/>
+            <ellipse ${S} cx="98" cy="90" rx="13" ry="15" transform="rotate(-15 98 90)"/>
+            <ellipse ${S} cx="142" cy="90" rx="13" ry="15" transform="rotate(15 142 90)"/>
+            <ellipse ${S} cx="120" cy="108" rx="8" ry="6"/>
+            <ellipse ${S} cx="90" cy="202" rx="18" ry="13"/>
+            <ellipse ${S} cx="150" cy="202" rx="18" ry="13"/>
+            <circle ${D} cx="98" cy="90" r="4.5"/>
+            <circle ${D} cx="142" cy="90" r="4.5"/>
+          `;
+        case 'Q': // Quokka
+          return `
+            <circle ${S} cx="80" cy="68" r="16"/>
+            <circle ${S} cx="160" cy="68" r="16"/>
+            <ellipse ${S} cx="120" cy="162" rx="46" ry="44"/>
+            <ellipse ${S} cx="120" cy="168" rx="26" ry="28"/>
+            <circle ${S} cx="120" cy="98" r="42"/>
+            <ellipse ${S} cx="88" cy="106" rx="12" ry="9"/>
+            <ellipse ${S} cx="152" cy="106" rx="12" ry="9"/>
+            <ellipse ${S} cx="120" cy="102" rx="7" ry="5"/>
+            <ellipse ${S} cx="92" cy="202" rx="16" ry="11"/>
+            <ellipse ${S} cx="148" cy="202" rx="16" ry="11"/>
+            <circle ${D} cx="104" cy="88" r="4.5"/>
+            <circle ${D} cx="136" cy="88" r="4.5"/>
+            <path ${L} d="M108,116 Q120,126 132,116"/>
+          `;
+        case 'R': // Rabbit
+          return `
+            <ellipse ${S} cx="94" cy="56" rx="14" ry="38" transform="rotate(-8 94 56)"/>
+            <ellipse ${S} cx="146" cy="56" rx="14" ry="38" transform="rotate(8 146 56)"/>
+            <ellipse ${S} cx="94" cy="58" rx="6" ry="24" transform="rotate(-8 94 58)"/>
+            <ellipse ${S} cx="146" cy="58" rx="6" ry="24" transform="rotate(8 146 58)"/>
+            <ellipse ${S} cx="120" cy="165" rx="42" ry="42"/>
+            <ellipse ${S} cx="120" cy="168" rx="24" ry="26"/>
+            <circle ${S} cx="120" cy="106" r="38"/>
+            <polygon ${S} points="114,110 126,110 120,118"/>
+            <ellipse ${S} cx="92" cy="202" rx="16" ry="11"/>
+            <ellipse ${S} cx="148" cy="202" rx="16" ry="11"/>
+            <circle ${D} cx="104" cy="98" r="4.5"/>
+            <circle ${D} cx="136" cy="98" r="4.5"/>
+          `;
+        case 'S': // Sheep
+          return `
+            <rect ${S} x="82" y="176" width="16" height="32" rx="6"/>
+            <rect ${S} x="142" y="176" width="16" height="32" rx="6"/>
+            <path ${S} d="M62,135 C52,110 75,90 95,95 C108,78 135,78 148,95 C172,90 190,115 178,138 C190,162 170,185 145,180 C130,192 108,192 95,180 C68,185 50,160 62,135 Z"/>
+            <ellipse ${S} cx="78" cy="112" rx="14" ry="8" transform="rotate(-20 78 112)"/>
+            <ellipse ${S} cx="162" cy="112" rx="14" ry="8" transform="rotate(20 162 112)"/>
+            <ellipse ${S} cx="120" cy="122" rx="32" ry="28"/>
+            <circle ${S} cx="120" cy="92" r="16"/>
+            <circle ${D} cx="108" cy="118" r="4"/>
+            <circle ${D} cx="132" cy="118" r="4"/>
+          `;
+        case 'T': // Tiger
+          return `
+            <circle ${S} cx="76" cy="60" r="14"/>
+            <circle ${S} cx="164" cy="60" r="14"/>
+            <ellipse ${S} cx="120" cy="164" rx="44" ry="42"/>
+            <ellipse ${S} cx="120" cy="168" rx="24" ry="28"/>
+            <circle ${S} cx="120" cy="94" r="42"/>
+            <polygon ${S} points="80,88 96,92 80,98"/>
+            <polygon ${S} points="160,88 144,92 160,98"/>
+            <polygon ${S} points="116,54 124,54 120,70"/>
+            <ellipse ${S} cx="120" cy="108" rx="18" ry="13"/>
+            <ellipse ${S} cx="92" cy="202" rx="16" ry="11"/>
+            <ellipse ${S} cx="148" cy="202" rx="16" ry="11"/>
+            <circle ${D} cx="104" cy="86" r="4.5"/>
+            <circle ${D} cx="136" cy="86" r="4.5"/>
+          `;
+        case 'U': // Unicorn
+          return `
+            <polygon ${S} points="112,56 120,18 128,56"/>
+            <path ${S} d="M142,72 Q178,75 170,115 Q150,110 142,95 Z"/>
+            <ellipse ${S} cx="125" cy="162" rx="48" ry="38"/>
+            <rect ${S} x="88" y="186" width="16" height="32" rx="6"/>
+            <rect ${S} x="146" y="186" width="16" height="32" rx="6"/>
+            <circle ${S} cx="110" cy="86" r="34"/>
+            <ellipse ${S} cx="88" cy="94" rx="22" ry="15"/>
+            <ellipse ${S} cx="132" cy="58" rx="8" ry="14" transform="rotate(15 132 58)"/>
+            <circle ${D} cx="106" cy="80" r="4"/>
+          `;
+        case 'V': // Vole
+          return `
+            <path ${S} d="M170,175 Q215,170 212,145" fill="none"/>
+            <circle ${S} cx="84" cy="78" r="18"/>
+            <circle ${S} cx="148" cy="78" r="18"/>
+            <ellipse ${S} cx="120" cy="152" rx="52" ry="42"/>
+            <circle ${S} cx="115" cy="105" r="36"/>
+            <circle ${S} cx="115" cy="116" r="7"/>
+            <ellipse ${S} cx="88" cy="192" rx="16" ry="10"/>
+            <ellipse ${S} cx="152" cy="192" rx="16" ry="10"/>
+            <circle ${D} cx="100" cy="98" r="4"/>
+            <circle ${D} cx="130" cy="98" r="4"/>
+            <path ${L} d="M84,114 L58,110 M84,122 L58,126 M146,114 L172,110 M146,122 L172,126"/>
+          `;
+        case 'W': // Whale
+          return `
+            <path ${S} d="M115,78 Q102,48 85,55 Q95,70 110,78 Z"/>
+            <path ${S} d="M125,78 Q138,48 155,55 Q145,70 130,78 Z"/>
+            <path ${S} d="M40,145 C40,95 165,85 182,135 C192,162 155,180 105,180 C65,180 40,168 40,145 Z"/>
+            <path ${S} d="M55,158 Q110,178 168,155 Q145,178 105,178 Q72,178 55,158 Z"/>
+            <path ${S} d="M180,140 L215,115 Q205,140 215,165 Z"/>
+            <ellipse ${S} cx="115" cy="168" rx="18" ry="10" transform="rotate(-15 115 168)"/>
+            <circle ${D} cx="75" cy="132" r="5"/>
+          `;
+        case 'X': // X-ray Fish
+          return `
+            <polygon ${S} points="175,120 215,88 205,120 215,152"/>
+            <polygon ${S} points="105,78 135,52 142,82"/>
+            <polygon ${S} points="105,162 130,186 138,158"/>
+            <ellipse ${S} cx="115" cy="120" rx="68" ry="42"/>
+            <path ${S} d="M75,120 Q85,95 155,120 Q85,145 75,120 Z"/>
+            <circle ${D} cx="68" cy="112" r="5"/>
+            <path ${L} d="M98,108 L98,132 M114,104 L114,136 M130,108 L130,132"/>
+          `;
+        case 'Y': // Yak
+          return `
+            <path ${S} d="M78,72 Q52,48 64,34 Q74,56 92,68 Z"/>
+            <path ${S} d="M162,72 Q188,48 176,34 Q166,56 148,68 Z"/>
+            <rect ${S} x="82" y="182" width="18" height="28" rx="6"/>
+            <rect ${S} x="140" y="182" width="18" height="28" rx="6"/>
+            <path ${S} d="M62,135 Q62,92 120,92 Q178,92 178,135 L182,175 Q162,188 145,175 Q120,190 95,175 Q78,188 58,175 Z"/>
+            <circle ${S} cx="120" cy="96" r="36"/>
+            <ellipse ${S} cx="120" cy="112" rx="22" ry="14"/>
+            <circle ${D} cx="104" cy="88" r="4"/>
+            <circle ${D} cx="136" cy="88" r="4"/>
+          `;
+        case 'Z': // Zebra
+          return `
+            <path ${S} d="M138,60 L156,78 L156,122 L138,110 Z"/>
+            <ellipse ${S} cx="126" cy="164" rx="50" ry="36"/>
+            <rect ${S} x="88" y="186" width="16" height="32" rx="6"/>
+            <rect ${S} x="148" y="186" width="16" height="32" rx="6"/>
+            <ellipse ${S} cx="90" cy="54" rx="8" ry="16" transform="rotate(-15 90 54)"/>
+            <ellipse ${S} cx="130" cy="54" rx="8" ry="16" transform="rotate(15 130 54)"/>
+            <circle ${S} cx="110" cy="88" r="34"/>
+            <ellipse ${S} cx="94" cy="98" rx="20" ry="14"/>
+            <polygon ${S} points="95,140 105,140 100,165"/>
+            <polygon ${S} points="120,132 130,132 125,162"/>
+            <polygon ${S} points="145,136 155,136 150,164"/>
+            <circle ${D} cx="106" cy="80" r="4"/>
+          `;
+      }
+    }
+
+    function buildFruitSVG(letter, name) {
+      switch (letter) {
+        case 'A': // Apple
+          return `
+            <rect ${S} x="115" y="42" width="10" height="28" rx="4"/>
+            <path ${S} d="M124,52 Q155,32 162,56 Q142,70 124,56 Z"/>
+            <path ${S} d="M120,70 C85,60 52,85 55,135 C58,180 88,205 112,196 C118,194 122,194 128,196 C152,205 182,180 185,135 C188,85 155,60 120,70 Z"/>
+            <ellipse ${S} cx="86" cy="112" rx="10" ry="20" transform="rotate(-18 86 112)"/>
+          `;
+        case 'B': // Banana
+          return `
+            <rect ${S} x="148" y="42" width="14" height="22" rx="4"/>
+            <path ${S} d="M150,62 C162,125 125,180 58,188 C48,188 46,174 56,168 C105,152 132,108 138,62 Z"/>
+            <path ${S} d="M162,64 C185,128 152,186 88,198 C78,198 76,184 86,178 C135,162 152,115 150,64 Z"/>
+          `;
+        case 'C': // Cherry
+          return `
+            <path ${L} d="M84,132 Q105,72 128,48 M156,138 Q145,80 128,48"/>
+            <path ${S} d="M128,48 Q162,35 170,62 Q144,72 128,54 Z"/>
+            <circle ${S} cx="80" cy="156" r="34"/>
+            <circle ${S} cx="158" cy="162" r="34"/>
+            <ellipse ${S} cx="68" cy="146" rx="7" ry="12" transform="rotate(-20 68 146)"/>
+            <ellipse ${S} cx="146" cy="152" rx="7" ry="12" transform="rotate(-20 146 152)"/>
+          `;
+        case 'D': // Dragonfruit
+          return `
+            <path ${S} d="M100,66 Q120,28 140,66 Z"/>
+            <path ${S} d="M72,92 Q42,82 58,118 Z"/>
+            <path ${S} d="M168,92 Q198,82 182,118 Z"/>
+            <path ${S} d="M68,145 Q40,152 64,174 Z"/>
+            <path ${S} d="M172,145 Q200,152 176,174 Z"/>
+            <ellipse ${S} cx="120" cy="132" rx="54" ry="68"/>
+            <ellipse ${S} cx="120" cy="132" rx="34" ry="46"/>
+            <circle ${D} cx="110" cy="118" r="3"/>
+            <circle ${D} cx="130" cy="124" r="3"/>
+            <circle ${D} cx="114" cy="144" r="3"/>
+            <circle ${D} cx="128" cy="148" r="3"/>
+          `;
+        case 'E': // Elderberry
+          return `
+            <path ${L} d="M120,42 L120,82 M120,62 L85,92 M120,62 L155,92"/>
+            <path ${S} d="M120,48 Q154,34 162,56 Q138,68 120,52 Z"/>
+            <circle ${S} cx="90" cy="106" r="18"/>
+            <circle ${S} cx="120" cy="102" r="18"/>
+            <circle ${S} cx="150" cy="106" r="18"/>
+            <circle ${S} cx="104" cy="136" r="18"/>
+            <circle ${S} cx="136" cy="136" r="18"/>
+            <circle ${S} cx="120" cy="166" r="18"/>
+          `;
+        case 'F': // Fig
+          return `
+            <rect ${S} x="115" y="38" width="10" height="22" rx="4"/>
+            <path ${S} d="M122,48 Q154,32 160,54 Q138,66 122,52 Z"/>
+            <path ${S} d="M120,58 C102,58 95,85 80,108 C62,135 68,195 120,198 C172,195 178,135 160,108 C145,85 138,58 120,58 Z"/>
+            <ellipse ${S} cx="120" cy="148" rx="28" ry="34"/>
+          `;
+        case 'G': // Grape
+          return `
+            <rect ${S} x="114" y="34" width="12" height="28" rx="5"/>
+            <path ${S} d="M122,46 Q160,30 168,58 Q140,70 122,52 Z"/>
+            <circle ${S} cx="84" cy="88" r="20"/>
+            <circle ${S} cx="120" cy="84" r="20"/>
+            <circle ${S} cx="156" cy="88" r="20"/>
+            <circle ${S} cx="98" cy="120" r="20"/>
+            <circle ${S} cx="142" cy="120" r="20"/>
+            <circle ${S} cx="120" cy="152" r="20"/>
+            <circle ${S} cx="120" cy="184" r="18"/>
+          `;
+        case 'H': // Honeydew
+          return `
+            <rect ${S} x="115" y="42" width="10" height="22" rx="4"/>
+            <path ${S} d="M122,50 Q154,36 160,56 Q138,66 122,54 Z"/>
+            <circle ${S} cx="120" cy="128" r="64"/>
+            <path ${S} d="M72,162 Q120,218 168,162 L120,136 Z"/>
+          `;
+        case 'I': // Ice Apple
+          return `
+            <ellipse ${S} cx="120" cy="130" rx="64" ry="56"/>
+            <circle ${S} cx="98" cy="116" r="20"/>
+            <circle ${S} cx="142" cy="116" r="20"/>
+            <circle ${S} cx="120" cy="152" r="20"/>
+          `;
+        case 'J': // Jackfruit
+          return `
+            <rect ${S} x="114" y="38" width="12" height="24" rx="4"/>
+            <path ${S} d="M122,48 Q154,34 162,56 Q138,68 122,52 Z"/>
+            <ellipse ${S} cx="120" cy="130" rx="56" ry="70"/>
+            <polygon ${S} points="95,98 105,86 115,98"/>
+            <polygon ${S} points="125,98 135,86 145,98"/>
+            <polygon ${S} points="95,148 105,136 115,148"/>
+            <polygon ${S} points="125,148 135,136 145,148"/>
+          `;
+        case 'K': // Kiwi
+          return `
+            <ellipse ${S} cx="105" cy="115" rx="54" ry="44"/>
+            <circle ${S} cx="150" cy="150" r="46"/>
+            <circle ${S} cx="150" cy="150" r="16"/>
+            <circle ${D} cx="132" cy="135" r="3"/>
+            <circle ${D} cx="168" cy="135" r="3"/>
+            <circle ${D} cx="132" cy="165" r="3"/>
+            <circle ${D} cx="168" cy="165" r="3"/>
+          `;
+        case 'L': // Lemon
+          return `
+            <path ${S} d="M120,62 Q152,38 164,62 Q138,78 120,62 Z"/>
+            <path ${S} d="M46,128 C46,112 68,78 120,78 C172,78 194,112 194,128 C194,144 172,178 120,178 C68,178 46,144 46,128 Z"/>
+            <ellipse ${S} cx="90" cy="110" rx="14" ry="8" transform="rotate(-15 90 110)"/>
+          `;
+        case 'M': // Mango
+          return `
+            <rect ${S} x="115" y="42" width="10" height="24" rx="4"/>
+            <path ${S} d="M124,52 Q160,34 168,58 Q142,72 124,56 Z"/>
+            <path ${S} d="M120,64 C72,64 56,105 64,145 C72,182 110,204 148,190 C178,178 180,145 164,125 C152,108 162,64 120,64 Z"/>
+          `;
+        case 'N': // Nectarine
+          return `
+            <rect ${S} x="115" y="42" width="10" height="24" rx="4"/>
+            <path ${S} d="M122,52 Q155,36 162,58 Q138,70 122,56 Z"/>
+            <circle ${S} cx="120" cy="130" r="62"/>
+            <path ${L} d="M120,68 Q106,126 120,192"/>
+          `;
+        case 'O': // Orange
+          return `
+            <rect ${S} x="115" y="42" width="10" height="22" rx="4"/>
+            <path ${S} d="M122,50 Q158,34 166,58 Q138,70 122,54 Z"/>
+            <circle ${S} cx="120" cy="128" r="64"/>
+            <circle ${D} cx="94" cy="108" r="2.5"/>
+            <circle ${D} cx="106" cy="96" r="2.5"/>
+            <circle ${D} cx="88" cy="124" r="2.5"/>
+          `;
+        case 'P': // Pear
+          return `
+            <rect ${S} x="115" y="34" width="10" height="24" rx="4"/>
+            <path ${S} d="M122,46 Q156,30 164,54 Q138,66 122,50 Z"/>
+            <path ${S} d="M120,56 C94,56 88,92 80,115 C64,150 74,200 120,200 C166,200 176,150 160,115 C152,92 146,56 120,56 Z"/>
+            <ellipse ${S} cx="96" cy="152" rx="10" ry="18" transform="rotate(-12 96 152)"/>
+          `;
+        case 'Q': // Quince
+          return `
+            <rect ${S} x="115" y="38" width="10" height="24" rx="4"/>
+            <path ${S} d="M122,48 Q154,32 162,54 Q138,66 122,52 Z"/>
+            <path ${S} d="M116,52 Q84,36 78,56 Q102,68 116,54 Z"/>
+            <path ${S} d="M120,60 C88,60 72,90 70,122 C68,162 85,196 120,196 C155,196 172,162 170,122 C168,90 152,60 120,60 Z"/>
+          `;
+        case 'R': // Raspberry
+          return `
+            <path ${S} d="M84,68 L104,48 L120,66 L136,48 L156,68 Z"/>
+            <circle ${S} cx="92" cy="92" r="20"/>
+            <circle ${S} cx="120" cy="88" r="20"/>
+            <circle ${S} cx="148" cy="92" r="20"/>
+            <circle ${S} cx="96" cy="124" r="20"/>
+            <circle ${S} cx="120" cy="122" r="20"/>
+            <circle ${S} cx="144" cy="124" r="20"/>
+            <circle ${S} cx="106" cy="156" r="19"/>
+            <circle ${S} cx="134" cy="156" r="19"/>
+            <circle ${S} cx="120" cy="182" r="18"/>
+          `;
+        case 'S': // Strawberry
+          return `
+            <path ${S} d="M120,70 C72,70 58,108 70,145 C82,182 108,202 120,202 C132,202 158,182 170,145 C182,108 168,70 120,70 Z"/>
+            <path ${S} d="M74,76 Q98,54 120,72 Q142,54 166,76 Q142,88 120,78 Q98,88 74,76 Z"/>
+            <rect ${S} x="115" y="38" width="10" height="24" rx="4"/>
+            <ellipse ${S} cx="98" cy="116" rx="4" ry="7"/>
+            <ellipse ${S} cx="142" cy="116" rx="4" ry="7"/>
+            <ellipse ${S} cx="120" cy="138" rx="4" ry="7"/>
+            <ellipse ${S} cx="104" cy="162" rx="4" ry="7"/>
+            <ellipse ${S} cx="136" cy="162" rx="4" ry="7"/>
+          `;
+        case 'T': // Tomato
+          return `
+            <circle ${S} cx="120" cy="132" r="64"/>
+            <polygon ${S} points="120,46 130,68 156,64 134,80 144,102 120,86 96,102 106,80 84,64 110,68"/>
+            <rect ${S} x="115" y="34" width="10" height="20" rx="4"/>
+          `;
+        case 'U': // Ugli Fruit
+          return `
+            <rect ${S} x="115" y="42" width="10" height="22" rx="4"/>
+            <path ${S} d="M122,50 Q154,36 160,56 Q138,66 122,54 Z"/>
+            <path ${S} d="M120,62 C85,62 62,88 60,126 C58,168 85,196 120,196 C155,196 182,168 180,126 C178,88 155,62 120,62 Z"/>
+            <path ${L} d="M90,92 Q120,104 150,92"/>
+          `;
+        case 'V': // Velvet Apple
+          return `
+            <rect ${S} x="115" y="40" width="10" height="24" rx="4"/>
+            <path ${S} d="M122,50 Q154,34 162,56 Q138,68 122,54 Z"/>
+            <path ${S} d="M116,50 Q84,34 76,56 Q100,68 116,54 Z"/>
+            <circle ${S} cx="120" cy="130" r="62"/>
+          `;
+        case 'W': // Watermelon
+          return `
+            <path ${S} d="M35,90 A90,90 0 0,0 205,90 Z"/>
+            <path ${S} d="M46,90 A78,78 0 0,0 194,90 Z"/>
+            <ellipse ${S} cx="95" cy="118" rx="5" ry="9"/>
+            <ellipse ${S} cx="120" cy="136" rx="5" ry="9"/>
+            <ellipse ${S} cx="145" cy="118" rx="5" ry="9"/>
+          `;
+        case 'X': // Xigua (Melon)
+          return `
+            <circle ${S} cx="120" cy="126" r="66"/>
+            <path ${S} d="M96,65 Q108,126 96,187"/>
+            <path ${S} d="M144,65 Q132,126 144,187"/>
+            <rect ${S} x="115" y="40" width="10" height="22" rx="4"/>
+          `;
+        case 'Y': // Yuzu
+          return `
+            <rect ${S} x="115" y="42" width="10" height="22" rx="4"/>
+            <path ${S} d="M122,50 Q156,34 162,56 Q138,66 122,54 Z"/>
+            <circle ${S} cx="120" cy="128" r="62"/>
+            <circle ${S} cx="120" cy="70" r="14"/>
+          `;
+        case 'Z': // Zucchini
+          return `
+            <rect ${S} x="148" y="42" width="14" height="26" rx="4" transform="rotate(20 155 55)"/>
+            <path ${S} d="M150,64 C162,115 128,178 72,192 C54,196 42,180 54,162 C88,136 124,96 132,62 Z"/>
+            <path ${L} d="M138,85 Q116,138 72,175"/>
+          `;
+      }
+    }
+
+    function buildBirdSVG(letter, name) {
+      switch (letter) {
+        case 'A': // Albatross
+          return `
+            <path ${S} d="M25,112 Q78,70 112,115 L85,132 Z"/>
+            <path ${S} d="M215,112 Q162,70 128,115 L155,132 Z"/>
+            <ellipse ${S} cx="120" cy="130" rx="34" ry="42"/>
+            <circle ${S} cx="120" cy="76" r="24"/>
+            <polygon ${S} points="140,74 176,82 140,90"/>
+            <polygon ${S} points="104,170 120,195 136,170"/>
+            <circle ${D} cx="128" cy="72" r="4"/>
+          `;
+        case 'B': // Bluebird
+          return `
+            <polygon ${S} points="154,154 202,140 194,166"/>
+            <ellipse ${S} cx="115" cy="144" rx="46" ry="38"/>
+            <path ${S} d="M95,126 Q142,118 152,148 Q125,165 95,148 Z"/>
+            <circle ${S} cx="90" cy="96" r="28"/>
+            <polygon ${S} points="62,92 42,100 64,106"/>
+            <path ${L} d="M105,182 L105,202 M128,182 L128,202"/>
+            <circle ${D} cx="82" cy="90" r="4"/>
+          `;
+        case 'C': // Chicken
+          return `
+            <path ${S} d="M84,60 Q90,38 102,52 Q112,34 122,52 Q132,42 132,62 Z"/>
+            <polygon ${S} points="64,86 42,96 66,104"/>
+            <ellipse ${S} cx="72" cy="112" rx="8" ry="12"/>
+            <polygon ${S} points="158,125 196,105 186,138 198,152 162,155"/>
+            <ellipse ${S} cx="122" cy="146" rx="48" ry="40"/>
+            <path ${S} d="M98,132 Q142,126 150,152 Q122,168 98,150 Z"/>
+            <circle ${S} cx="92" cy="90" r="28"/>
+            <path ${L} d="M110,186 L110,206 M136,186 L136,206"/>
+            <circle ${D} cx="84" cy="84" r="4"/>
+          `;
+        case 'D': // Duck
+          return `
+            <polygon ${S} points="155,142 195,125 185,158"/>
+            <ellipse ${S} cx="118" cy="150" rx="52" ry="36"/>
+            <path ${S} d="M96,134 Q146,128 154,154 Q126,170 96,154 Z"/>
+            <circle ${S} cx="86" cy="92" r="28"/>
+            <ellipse ${S} cx="52" cy="98" rx="20" ry="9"/>
+            <ellipse ${S} cx="102" cy="198" rx="14" ry="7"/>
+            <ellipse ${S} cx="138" cy="198" rx="14" ry="7"/>
+            <circle ${D} cx="78" cy="86" r="4"/>
+          `;
+        case 'E': // Eagle
+          return `
+            <path ${S} d="M24,102 Q72,62 108,118 L76,140 Z"/>
+            <path ${S} d="M216,102 Q168,62 132,118 L164,140 Z"/>
+            <ellipse ${S} cx="120" cy="136" rx="34" ry="42"/>
+            <circle ${S} cx="120" cy="80" r="26"/>
+            <path ${S} d="M138,74 Q166,76 164,96 Q150,90 138,90 Z"/>
+            <polygon ${S} points="104,176 120,204 136,176"/>
+            <circle ${D} cx="128" cy="76" r="4"/>
+          `;
+        case 'F': // Flamingo
+          return `
+            <path ${L} d="M115,156 L115,208 M132,156 L132,190 L118,195"/>
+            <ellipse ${S} cx="126" cy="132" rx="44" ry="30"/>
+            <path ${S} d="M108,118 Q152,114 156,138 Q128,150 108,136 Z"/>
+            <path ${S} d="M92,126 Q72,88 94,54 Q108,46 112,62 Q94,88 112,118 Z"/>
+            <circle ${S} cx="104" cy="54" r="16"/>
+            <path ${S} d="M88,52 Q66,54 70,74 Q82,66 90,64 Z"/>
+            <circle ${D} cx="98" cy="50" r="3.5"/>
+          `;
+        case 'G': // Goose
+          return `
+            <ellipse ${S} cx="132" cy="152" rx="48" ry="34"/>
+            <path ${S} d="M110,136 Q156,132 162,156 Q134,170 110,154 Z"/>
+            <rect ${S} x="82" y="74" width="20" height="68" rx="8"/>
+            <circle ${S} cx="90" cy="64" r="22"/>
+            <polygon ${S} points="68,62 42,70 70,76"/>
+            <ellipse ${S} cx="112" cy="198" rx="14" ry="7"/>
+            <ellipse ${S} cx="148" cy="198" rx="14" ry="7"/>
+            <circle ${D} cx="82" cy="60" r="4"/>
+          `;
+        case 'H': // Hummingbird
+          return `
+            <path ${S} d="M115,108 Q156,52 178,76 Q160,114 128,122 Z"/>
+            <polygon ${S} points="150,152 192,166 172,184"/>
+            <ellipse ${S} cx="116" cy="136" rx="34" ry="26" transform="rotate(-25 116 136)"/>
+            <circle ${S} cx="92" cy="96" r="22"/>
+            <polygon ${S} points="70,92 24,84 70,100"/>
+            <circle ${D} cx="84" cy="92" r="3.5"/>
+          `;
+        case 'I': // Ibis
+          return `
+            <path ${L} d="M118,160 L118,208 M136,160 L136,208"/>
+            <ellipse ${S} cx="128" cy="134" rx="44" ry="30"/>
+            <path ${S} d="M110,120 Q152,116 158,138 Q130,152 110,138 Z"/>
+            <rect ${S} x="86" y="76" width="18" height="46" rx="8"/>
+            <circle ${S} cx="94" cy="66" r="20"/>
+            <path ${S} d="M74,64 Q40,70 36,102 Q52,82 76,76 Z"/>
+            <circle ${D} cx="86" cy="62" r="3.5"/>
+          `;
+        case 'J': // Jay
+          return `
+            <polygon ${S} points="84,72 104,44 112,72"/>
+            <polygon ${S} points="152,154 202,154 192,174"/>
+            <ellipse ${S} cx="116" cy="144" rx="44" ry="36"/>
+            <path ${S} d="M98,128 Q144,122 152,148 Q124,162 98,146 Z"/>
+            <circle ${S} cx="92" cy="94" r="26"/>
+            <polygon ${S} points="66,90 44,98 68,104"/>
+            <circle ${D} cx="84" cy="88" r="4"/>
+          `;
+        case 'K': // Kingfisher
+          return `
+            <polygon ${S} points="86,68 112,48 116,74"/>
+            <polygon ${S} points="154,152 192,162 182,174"/>
+            <ellipse ${S} cx="118" cy="144" rx="40" ry="36"/>
+            <path ${S} d="M100,128 Q142,122 148,148 Q122,162 100,146 Z"/>
+            <circle ${S} cx="94" cy="92" r="30"/>
+            <polygon ${S} points="64,88 26,96 66,104"/>
+            <circle ${D} cx="84" cy="86" r="4"/>
+          `;
+        case 'L': // Lovebird
+          return `
+            <polygon ${S} points="148,158 192,162 178,178"/>
+            <ellipse ${S} cx="114" cy="146" rx="40" ry="40"/>
+            <path ${S} d="M98,128 Q140,122 146,154 Q122,168 98,148 Z"/>
+            <circle ${S} cx="94" cy="92" r="30"/>
+            <circle ${S} cx="84" cy="88" r="10"/>
+            <path ${S} d="M64,86 Q44,88 48,106 Q60,100 66,98 Z"/>
+            <circle ${D} cx="84" cy="88" r="4"/>
+          `;
+        case 'M': // Macaw
+          return `
+            <polygon ${S} points="136,162 162,216 148,216 126,170"/>
+            <ellipse ${S} cx="116" cy="140" rx="38" ry="44"/>
+            <path ${S} d="M100,122 Q142,118 148,154 Q124,168 100,148 Z"/>
+            <circle ${S} cx="96" cy="82" r="30"/>
+            <path ${S} d="M68,74 Q40,78 44,108 Q60,96 70,96 Z"/>
+            <circle ${D} cx="86" cy="78" r="4"/>
+          `;
+        case 'N': // Nightingale
+          return `
+            <polygon ${S} points="152,152 198,142 188,166"/>
+            <ellipse ${S} cx="116" cy="144" rx="42" ry="36"/>
+            <path ${S} d="M98,128 Q142,122 150,148 Q122,162 98,146 Z"/>
+            <circle ${S} cx="92" cy="96" r="26"/>
+            <polygon ${S} points="66,92 46,98 68,104"/>
+            <circle ${D} cx="84" cy="90" r="4"/>
+          `;
+        case 'O': // Owl
+          return `
+            <polygon ${S} points="76,72 64,44 96,60"/>
+            <polygon ${S} points="164,72 176,44 144,60"/>
+            <ellipse ${S} cx="120" cy="144" rx="52" ry="52"/>
+            <ellipse ${S} cx="120" cy="156" rx="32" ry="34"/>
+            <path ${S} d="M68,128 Q56,154 74,170 Z"/>
+            <path ${S} d="M172,128 Q184,154 166,170 Z"/>
+            <circle ${S} cx="96" cy="96" r="20"/>
+            <circle ${S} cx="144" cy="96" r="20"/>
+            <polygon ${S} points="112,108 128,108 120,124"/>
+            <circle ${D} cx="96" cy="96" r="6"/>
+            <circle ${D} cx="144" cy="96" r="6"/>
+          `;
+        case 'P': // Penguin
+          return `
+            <path ${S} d="M72,124 Q44,148 58,168 Q74,164 78,142 Z"/>
+            <path ${S} d="M168,124 Q196,148 182,168 Q166,164 162,142 Z"/>
+            <ellipse ${S} cx="120" cy="142" rx="48" ry="56"/>
+            <ellipse ${S} cx="120" cy="150" rx="32" ry="42"/>
+            <circle ${S} cx="120" cy="78" r="34"/>
+            <polygon ${S} points="110,84 130,84 120,98"/>
+            <ellipse ${S} cx="96" cy="198" rx="16" ry="9"/>
+            <ellipse ${S} cx="144" cy="198" rx="16" ry="9"/>
+            <circle ${D} cx="104" cy="72" r="4.5"/>
+            <circle ${D} cx="136" cy="72" r="4.5"/>
+          `;
+        case 'Q': // Quail
+          return `
+            <path ${S} d="M84,68 Q70,44 58,52 Q72,62 78,72 Z"/>
+            <ellipse ${S} cx="120" cy="146" rx="48" ry="38"/>
+            <path ${S} d="M100,130 Q146,126 154,152 Q126,166 100,148 Z"/>
+            <circle ${S} cx="88" cy="94" r="26"/>
+            <polygon ${S} points="62,92 44,98 64,104"/>
+            <circle ${D} cx="80" cy="88" r="4"/>
+          `;
+        case 'R': // Robin
+          return `
+            <polygon ${S} points="154,152 200,140 190,164"/>
+            <ellipse ${S} cx="116" cy="144" rx="44" ry="36"/>
+            <ellipse ${S} cx="92" cy="148" rx="22" ry="26"/>
+            <path ${S} d="M106,128 Q148,122 154,146 Q128,160 106,144 Z"/>
+            <circle ${S} cx="90" cy="94" r="26"/>
+            <polygon ${S} points="64,90 44,98 66,104"/>
+            <circle ${D} cx="82" cy="88" r="4"/>
+          `;
+        case 'S': // Swan
+          return `
+            <ellipse ${S} cx="132" cy="154" rx="52" ry="32"/>
+            <path ${S} d="M106,138 Q158,112 174,142 Q148,168 106,154 Z"/>
+            <path ${S} d="M90,144 Q72,96 86,62 Q98,48 106,62 Q92,98 108,136 Z"/>
+            <circle ${S} cx="94" cy="60" r="18"/>
+            <polygon ${S} points="76,58 52,66 78,70"/>
+            <circle ${D} cx="88" cy="56" r="3.5"/>
+          `;
+        case 'T': // Toucan
+          return `
+            <polygon ${S} points="148,158 192,172 180,188"/>
+            <ellipse ${S} cx="118" cy="144" rx="40" ry="42"/>
+            <path ${S} d="M102,126 Q142,122 148,154 Q124,168 102,146 Z"/>
+            <circle ${S} cx="94" cy="90" r="28"/>
+            <path ${S} d="M68,74 C30,72 22,94 34,110 C48,108 64,104 72,98 Z"/>
+            <circle ${D} cx="86" cy="86" r="4"/>
+          `;
+        case 'U': // Umbrellabird
+          return `
+            <ellipse ${S} cx="92" cy="56" rx="34" ry="16"/>
+            <ellipse ${S} cx="116" cy="146" rx="42" ry="40"/>
+            <path ${S} d="M100,128 Q144,122 150,152 Q124,166 100,148 Z"/>
+            <circle ${S} cx="92" cy="90" r="26"/>
+            <polygon ${S} points="66,86 44,94 68,100"/>
+            <ellipse ${S} cx="78" cy="126" rx="8" ry="18"/>
+            <circle ${D} cx="84" cy="86" r="4"/>
+          `;
+        case 'V': // Vulture
+          return `
+            <path ${S} d="M24,106 Q72,66 108,118 L76,142 Z"/>
+            <path ${S} d="M216,106 Q168,66 132,118 L164,142 Z"/>
+            <ellipse ${S} cx="120" cy="140" rx="36" ry="42"/>
+            <ellipse ${S} cx="120" cy="100" rx="28" ry="12"/>
+            <circle ${S} cx="120" cy="76" r="22"/>
+            <path ${S} d="M136,70 Q164,74 160,94 Q148,88 136,88 Z"/>
+            <circle ${D} cx="128" cy="72" r="4"/>
+          `;
+        case 'W': // Woodpecker
+          return `
+            <polygon ${S} points="88,68 112,44 114,72"/>
+            <polygon ${S} points="150,154 186,184 164,192"/>
+            <ellipse ${S} cx="116" cy="142" rx="38" ry="42"/>
+            <path ${S} d="M100,124 Q140,120 146,152 Q122,166 100,146 Z"/>
+            <circle ${S} cx="92" cy="88" r="26"/>
+            <polygon ${S} points="66,84 26,90 68,98"/>
+            <circle ${D} cx="84" cy="84" r="4"/>
+          `;
+        case 'X': // Xenops
+          return `
+            <polygon ${S} points="154,150 198,144 188,166"/>
+            <ellipse ${S} cx="116" cy="144" rx="42" ry="34"/>
+            <path ${S} d="M98,128 Q144,122 150,148 Q124,162 98,146 Z"/>
+            <circle ${S} cx="90" cy="96" r="26"/>
+            <polygon ${S} points="64,96 42,88 66,106"/>
+            <circle ${D} cx="82" cy="90" r="4"/>
+          `;
+        case 'Y': // Yellowhammer
+          return `
+            <polygon ${S} points="152,154 198,142 190,166"/>
+            <ellipse ${S} cx="116" cy="144" rx="42" ry="36"/>
+            <path ${S} d="M98,128 Q142,122 150,148 Q122,162 98,146 Z"/>
+            <circle ${S} cx="90" cy="94" r="26"/>
+            <polygon ${S} points="64,90 44,96 66,104"/>
+            <circle ${D} cx="82" cy="88" r="4"/>
+          `;
+        case 'Z': // Zebra Finch
+          return `
+            <polygon ${S} points="152,152 194,144 186,164"/>
+            <ellipse ${S} cx="116" cy="144" rx="42" ry="36"/>
+            <path ${S} d="M98,128 Q142,122 148,148 Q122,162 98,146 Z"/>
+            <circle ${S} cx="92" cy="94" r="26"/>
+            <circle ${S} cx="98" cy="100" r="10"/>
+            <polygon ${S} points="66,90 46,96 68,104"/>
+            <circle ${D} cx="84" cy="88" r="4"/>
+          `;
+      }
+    }
+
+    // =========================================================================
+    // 4. COMPLETE A-Z DATA DICTIONARY (Animal, Fruit, Bird)
+    // =========================================================================
+    const ALPHABET_DATA = {
+      A: { animal: 'Alligator', fruit: 'Apple', bird: 'Albatross' },
+      B: { animal: 'Bear', fruit: 'Banana', bird: 'Bluebird' },
+      C: { animal: 'Cat', fruit: 'Cherry', bird: 'Chicken' },
+      D: { animal: 'Dog', fruit: 'Dragonfruit', bird: 'Duck' },
+      E: { animal: 'Elephant', fruit: 'Elderberry', bird: 'Eagle' },
+      F: { animal: 'Fox', fruit: 'Fig', bird: 'Flamingo' },
+      G: { animal: 'Giraffe', fruit: 'Grape', bird: 'Goose' },
+      H: { animal: 'Hippo', fruit: 'Honeydew', bird: 'Hummingbird' },
+      I: { animal: 'Iguana', fruit: 'Ice Apple', bird: 'Ibis' },
+      J: { animal: 'Jaguar', fruit: 'Jackfruit', bird: 'Jay' },
+      K: { animal: 'Kangaroo', fruit: 'Kiwi', bird: 'Kingfisher' },
+      L: { animal: 'Lion', fruit: 'Lemon', bird: 'Lovebird' },
+      M: { animal: 'Monkey', fruit: 'Mango', bird: 'Macaw' },
+      N: { animal: 'Narwhal', fruit: 'Nectarine', bird: 'Nightingale' },
+      O: { animal: 'Octopus', fruit: 'Orange', bird: 'Owl' },
+      P: { animal: 'Panda', fruit: 'Pear', bird: 'Penguin' },
+      Q: { animal: 'Quokka', fruit: 'Quince', bird: 'Quail' },
+      R: { animal: 'Rabbit', fruit: 'Raspberry', bird: 'Robin' },
+      S: { animal: 'Sheep', fruit: 'Strawberry', bird: 'Swan' },
+      T: { animal: 'Tiger', fruit: 'Tomato', bird: 'Toucan' },
+      U: { animal: 'Unicorn', fruit: 'Ugli Fruit', bird: 'Umbrellabird' },
+      V: { animal: 'Vole', fruit: 'Velvet Apple', bird: 'Vulture' },
+      W: { animal: 'Whale', fruit: 'Watermelon', bird: 'Woodpecker' },
+      X: { animal: 'X-ray Fish', fruit: 'Xigua', bird: 'Xenops' },
+      Y: { animal: 'Yak', fruit: 'Yuzu', bird: 'Yellowhammer' },
+      Z: { animal: 'Zebra', fruit: 'Zucchini', bird: 'Zebra Finch' }
+    };
+
+    // =========================================================================
+    // 5. RENDERING & INTERACTION
+    // =========================================================================
+    const alphabetGrid = document.getElementById('alphabetGrid');
+    const paletteContainer = document.getElementById('paletteContainer');
+    const shapesGrid = document.getElementById('shapesGrid');
+    const currentLetterBadge = document.getElementById('currentLetterBadge');
+    const activeColorPreview = document.getElementById('activeColorPreview');
+    const activeColorName = document.getElementById('activeColorName');
+    const soundToggleBtn = document.getElementById('soundToggleBtn');
+    const soundIcon = document.getElementById('soundIcon');
+    const soundLabel = document.getElementById('soundLabel');
+    const resetAllBtn = document.getElementById('resetAllBtn');
+
+    // Download modal refs
+    const downloadModal = document.getElementById('downloadModal');
+    const modalPreviewBox = document.getElementById('modalPreviewBox');
+    const fileNameInput = document.getElementById('fileNameInput');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const cancelDownloadBtn = document.getElementById('cancelDownloadBtn');
+    const confirmDownloadBtn = document.getElementById('confirmDownloadBtn');
+    const toast = document.getElementById('toast');
+
+    let pendingDownloadSvgId = null;
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+
+    function renderAlphabetButtons() {
+      alphabetGrid.innerHTML = '';
+      const letters = Object.keys(ALPHABET_DATA);
+      letters.forEach((letter) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = letter;
+        const isActive = letter === selectedLetter;
+        btn.className = `letter-btn h-11 sm:h-12 rounded-2xl font-bold text-lg sm:text-xl border-2 transition ${
+          isActive
+            ? 'active bg-amber-400 border-amber-500 text-slate-900'
+            : 'bg-sky-50 hover:bg-sky-100 border-sky-200 text-sky-900'
+        }`;
+        btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+        btn.addEventListener('click', () => {
+          selectedLetter = letter;
+          playSelect();
+          renderAlphabetButtons();
+          renderShapes();
+        });
+        alphabetGrid.appendChild(btn);
+      });
+      currentLetterBadge.textContent = selectedLetter;
+    }
+
+    function renderPalette() {
+      paletteContainer.innerHTML = '';
+      PALETTE.forEach((swatch) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isSelected = swatch.name === selectedColor.name;
+        btn.className = `swatch-btn w-10 h-10 sm:w-11 sm:h-11 rounded-full border-2 border-slate-800 flex items-center justify-center ${
+          isSelected ? 'selected' : ''
+        }`;
+        btn.style.backgroundColor = swatch.hex;
+        btn.title = swatch.name;
+        btn.setAttribute('aria-label', swatch.name);
+        if (swatch.hex === '#FFFFFF') {
+          btn.innerHTML = '<span class="text-sm font-bold text-slate-700">🧽</span>';
+        }
+        btn.addEventListener('click', () => {
+          selectedColor = swatch;
+          playSelect();
+          activeColorPreview.style.backgroundColor = swatch.hex;
+          activeColorName.textContent = swatch.name;
+          renderPalette();
+        });
+        paletteContainer.appendChild(btn);
+      });
+    }
+
+    function renderShapes() {
+      const entry = ALPHABET_DATA[selectedLetter];
+      const cards = [
+        {
+          id: 'shape-animal',
+          category: 'Animal',
+          badgeColor: 'bg-amber-100 text-amber-800 border-amber-300',
+          cardBorder: 'border-amber-300',
+          icon: '🐾',
+          name: entry.animal,
+          svgContent: buildAnimalSVG(selectedLetter, entry.animal)
+        },
+        {
+          id: 'shape-fruit',
+          category: 'Fruit',
+          badgeColor: 'bg-rose-100 text-rose-800 border-rose-300',
+          cardBorder: 'border-rose-300',
+          icon: '🍎',
+          name: entry.fruit,
+          svgContent: buildFruitSVG(selectedLetter, entry.fruit)
+        },
+        {
+          id: 'shape-bird',
+          category: 'Bird',
+          badgeColor: 'bg-sky-100 text-sky-800 border-sky-300',
+          cardBorder: 'border-sky-300',
+          icon: '🐦',
+          name: entry.bird,
+          svgContent: buildBirdSVG(selectedLetter, entry.bird)
+        }
+      ];
+
+      shapesGrid.innerHTML = '';
+
+      cards.forEach((card) => {
+        const wrapper = document.createElement('div');
+        wrapper.className = `bg-white rounded-3xl p-4 shadow-sm border-4 ${card.cardBorder} flex flex-col justify-between pop-in`;
+
+        wrapper.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="px-3 py-1 rounded-full text-xs font-bold border ${card.badgeColor}">
+                ${card.icon} ${card.category}
+              </span>
+              <button type="button" data-reset-id="${card.id}" class="text-xs font-bold text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg transition">
+                ↺ Reset
+              </button>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900 mb-2 text-center">
+              <span class="text-amber-600">${selectedLetter}</span> is for ${card.name}
+            </h3>
+            <div class="bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200 p-1 flex items-center justify-center">
+              <svg id="${card.id}" class="coloring-svg" viewBox="12 12 216 216" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${card.name} coloring outline">
+                ${card.svgContent}
+              </svg>
+            </div>
+          </div>
+
+          <button type="button" data-download-id="${card.id}" data-shape-name="${card.name}" class="mt-4 w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-base shadow-sm transition flex items-center justify-center gap-2">
+            <span>💾</span> Save ${card.name}
+          </button>
+        `;
+
+        shapesGrid.appendChild(wrapper);
+
+        // Attach coloring click listeners to every .colorable part inside this SVG
+        const svgEl = wrapper.querySelector(`#${card.id}`);
+        svgEl.querySelectorAll('.colorable').forEach((part) => {
+          part.addEventListener('click', () => {
+            part.setAttribute('fill', selectedColor.hex);
+            playPop();
+          });
+        });
+
+        // Reset single shape
+        wrapper.querySelector(`[data-reset-id="${card.id}"]`).addEventListener('click', () => {
+          svgEl.querySelectorAll('.colorable').forEach((part) => part.setAttribute('fill', '#FFFFFF'));
+          playSelect();
+        });
+
+        // Open download modal
+        wrapper.querySelector(`[data-download-id="${card.id}"]`).addEventListener('click', () => {
+          openDownloadModal(card.id, `${selectedLetter}-${card.name}`);
+        });
+      });
+    }
+
+    // =========================================================================
+    // 6. DOWNLOAD WITH CUSTOM NAME (SVG -> PNG)
+    // =========================================================================
+    function openDownloadModal(svgId, defaultName) {
+      pendingDownloadSvgId = svgId;
+      const sourceSvg = document.getElementById(svgId);
+      if (!sourceSvg) return;
+
+      const clone = sourceSvg.cloneNode(true);
+      clone.removeAttribute('id');
+      clone.style.maxHeight = '165px';
+      modalPreviewBox.innerHTML = '';
+      modalPreviewBox.appendChild(clone);
+
+      fileNameInput.value = defaultName.replace(/\s+/g, '-');
+      downloadModal.classList.remove('hidden');
+      downloadModal.classList.add('flex');
+      playSelect();
+      setTimeout(() => fileNameInput.focus(), 60);
+    }
+
+    function closeDownloadModal() {
+      downloadModal.classList.add('hidden');
+      downloadModal.classList.remove('flex');
+      pendingDownloadSvgId = null;
+    }
+
+    function downloadColoredShape() {
+      const sourceSvg = document.getElementById(pendingDownloadSvgId);
+      if (!sourceSvg) return;
+
+      const rawName = (fileNameInput.value || '').trim();
+      const safeName = (rawName || 'my-coloring').replace(/[^a-zA-Z0-9_-]/g, '-');
+
+      // Clone SVG and set explicit dimensions for crisp export
+      const clone = sourceSvg.cloneNode(true);
+      clone.setAttribute('width', '800');
+      clone.setAttribute('height', '800');
+      clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+
+      const serializer = new XMLSerializer();
+      const svgString = serializer.serializeToString(clone);
+      const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 860;
+        canvas.height = 920;
+        const ctx = canvas.getContext('2d');
+
+        // Crisp white paper background + subtle border
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.drawImage(img, 30, 20, 800, 800);
+
+        // Add the child's picture name nicely at the bottom
+        ctx.fillStyle = '#1E293B';
+        ctx.font = 'bold 36px Fredoka, Comic Sans MS, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(rawName || safeName, canvas.width / 2, 875);
+
+        URL.revokeObjectURL(url);
+
+        const pngUrl = canvas.toDataURL('image/png');
+        const a = document.createElement('a');
+        a.href = pngUrl;
+        a.download = `${safeName}.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        playSuccess();
+        closeDownloadModal();
+        showToast(`Saved "${safeName}.png" to your PC!`);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        showToast('Could not save image. Please try again.');
+      };
+      img.src = url;
+    }
+
+    // Event listeners
+    soundToggleBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundIcon.textContent = soundEnabled ? '🔊' : '🔇';
+      soundLabel.textContent = soundEnabled ? 'Sound On' : 'Sound Off';
+      if (soundEnabled) playSelect();
+    });
+
+    resetAllBtn.addEventListener('click', () => {
+      document.querySelectorAll('svg.coloring-svg .colorable').forEach((part) => {
+        part.setAttribute('fill', '#FFFFFF');
+      });
+      playSelect();
+      showToast('All 3 shapes cleared!');
+    });
+
+    closeModalBtn.addEventListener('click', closeDownloadModal);
+    cancelDownloadBtn.addEventListener('click', closeDownloadModal);
+    confirmDownloadBtn.addEventListener('click', downloadColoredShape);
+    fileNameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') downloadColoredShape();
+    });
+
+    // Initialize app
+    renderAlphabetButtons();
+    renderPalette();
+    renderShapes();
+  </script>
+</body>
+</html>

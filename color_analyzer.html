@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Color Analyzer — Step 3</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+  <div class="max-w-3xl mx-auto px-4 py-6 sm:py-10">
+    <!-- Header -->
+    <header class="mb-6">
+      <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-2">
+        Step 3 · Palette Bar, Eyedropper &amp; Swatch Downloads
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+        Image Color Analyzer
+      </h1>
+      <p class="text-sm sm:text-base text-slate-600 mt-1">
+        Upload or drop an image, click the preview to inspect any pixel, copy codes or CSS variables, and download individual color cards.
+      </p>
+    </header>
+
+    <!-- Upload, Drag-and-Drop & Sample Controls -->
+    <section id="dropZone" class="bg-white rounded-2xl border-2 border-dashed border-slate-200 p-4 sm:p-6 shadow-sm mb-6 transition-colors">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+        <label for="imageInput" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium cursor-pointer transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          Choose an Image
+        </label>
+        <input id="imageInput" type="file" accept="image/*" class="hidden" />
+
+        <button id="sampleBtn" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition">
+          Load Sample Image
+        </button>
+
+        <span id="fileName" class="text-xs sm:text-sm text-slate-500 truncate sm:ml-auto">
+          Showing sample image
+        </span>
+      </div>
+
+      <p class="text-xs text-slate-400 mt-2">
+        Tip: Drag and drop any image onto this box, or click anywhere on the image below to inspect a single pixel.
+      </p>
+
+      <!-- Image Preview (Click-to-Inspect Eyedropper) -->
+      <div class="mt-4 bg-slate-100 rounded-xl overflow-hidden border border-slate-200 flex items-center justify-center min-h-[180px] max-h-[320px]">
+        <img id="previewImg" alt="Selected image preview" class="max-w-full max-h-[320px] h-auto object-contain cursor-crosshair" />
+      </div>
+
+      <!-- Inspected Pixel Result -->
+      <div id="pickedBox" class="hidden mt-4 p-3 rounded-xl border border-indigo-200 bg-indigo-50/50 flex flex-wrap items-center gap-3">
+        <div id="pickedSwatch" class="w-10 h-10 rounded-lg border border-slate-300 shrink-0 shadow-inner"></div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wide text-indigo-700">Picked Pixel</span>
+            <span id="pickedName" class="text-sm font-semibold text-slate-900 truncate"></span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 mt-1">
+            <button id="pickedHexBtn" type="button" class="copy-btn px-2 py-0.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-xs font-mono text-slate-700 transition"></button>
+            <button id="pickedRgbBtn" type="button" class="copy-btn px-2 py-0.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-xs font-mono text-slate-700 transition"></button>
+          </div>
+        </div>
+        <button id="pickedDownloadBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-200 bg-white hover:bg-indigo-50 text-indigo-700 text-xs font-medium transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+          </svg>
+          Download PNG
+        </button>
+      </div>
+
+      <!-- Sliders for Color Count & Grouping -->
+      <div class="mt-5 pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <div class="flex items-center justify-between text-xs font-medium text-slate-700 mb-1.5">
+            <label for="colorCountSlider">Colors to show</label>
+            <span id="colorCountValue" class="font-semibold text-indigo-600">10</span>
+          </div>
+          <input id="colorCountSlider" type="range" min="3" max="20" value="10" class="w-full accent-indigo-600 cursor-pointer" />
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between text-xs font-medium text-slate-700 mb-1.5">
+            <label for="groupingSlider">Shade grouping</label>
+            <span id="groupingValue" class="font-semibold text-indigo-600">Balanced (24)</span>
+          </div>
+          <input id="groupingSlider" type="range" min="12" max="48" step="6" value="24" class="w-full accent-indigo-600 cursor-pointer" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Results Section -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-lg font-semibold text-slate-900">Dominant Colors</h2>
+          <span id="summaryText" class="text-xs text-slate-500">Analyzing...</span>
+        </div>
+        <button id="copyCssBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition">
+          Copy CSS Variables
+        </button>
+      </div>
+
+      <!-- Visual Palette Bar -->
+      <div id="paletteBar" class="h-5 w-full rounded-xl overflow-hidden flex border border-slate-200 mb-4 bg-slate-100"></div>
+
+      <div id="colorList" class="space-y-3"></div>
+    </section>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-lg transition-opacity"></div>
+
+  <!-- Hidden canvases for pixel reading and swatch card export -->
+  <canvas id="workCanvas" class="hidden"></canvas>
+  <canvas id="pickCanvas" class="hidden"></canvas>
+
+  <script>
+    const imageInput = document.getElementById('imageInput');
+    const sampleBtn = document.getElementById('sampleBtn');
+    const dropZone = document.getElementById('dropZone');
+    const previewImg = document.getElementById('previewImg');
+    const fileNameEl = document.getElementById('fileName');
+    const summaryText = document.getElementById('summaryText');
+    const paletteBar = document.getElementById('paletteBar');
+    const colorList = document.getElementById('colorList');
+    const copyCssBtn = document.getElementById('copyCssBtn');
+    const colorCountSlider = document.getElementById('colorCountSlider');
+    const colorCountValue = document.getElementById('colorCountValue');
+    const groupingSlider = document.getElementById('groupingSlider');
+    const groupingValue = document.getElementById('groupingValue');
+    const pickedBox = document.getElementById('pickedBox');
+    const pickedSwatch = document.getElementById('pickedSwatch');
+    const pickedName = document.getElementById('pickedName');
+    const pickedHexBtn = document.getElementById('pickedHexBtn');
+    const pickedRgbBtn = document.getElementById('pickedRgbBtn');
+    const pickedDownloadBtn = document.getElementById('pickedDownloadBtn');
+    const toast = document.getElementById('toast');
+    const workCanvas = document.getElementById('workCanvas');
+    const ctx = workCanvas.getContext('2d', { willReadFrequently: true });
+    const pickCanvas = document.getElementById('pickCanvas');
+    const pickCtx = pickCanvas.getContext('2d', { willReadFrequently: true });
+
+    let toastTimer = null;
+    let currentColors = [];
+    let pickedColor = null;
+
+    // Curated list of common color names with RGB values for nearest-name matching
+    const NAMED_COLORS = [
+      { name: 'Black', r: 0, g: 0, b: 0 },
+      { name: 'Charcoal', r: 54, g: 69, b: 79 },
+      { name: 'Slate Gray', r: 112, g: 128, b: 144 },
+      { name: 'Silver', r: 192, g: 192, b: 192 },
+      { name: 'Light Gray', r: 220, g: 220, b: 220 },
+      { name: 'White', r: 255, g: 255, b: 255 },
+      { name: 'Ivory', r: 255, g: 255, b: 240 },
+      { name: 'Beige', r: 245, g: 245, b: 220 },
+      { name: 'Cream', r: 255, g: 253, b: 208 },
+      { name: 'Tan', r: 210, g: 180, b: 140 },
+      { name: 'Brown', r: 139, g: 69, b: 19 },
+      { name: 'Chocolate', r: 123, g: 63, b: 0 },
+      { name: 'Maroon', r: 128, g: 0, b: 0 },
+      { name: 'Crimson', r: 220, g: 20, b: 60 },
+      { name: 'Red', r: 255, g: 0, b: 0 },
+      { name: 'Coral', r: 255, g: 127, b: 80 },
+      { name: 'Salmon', r: 250, g: 128, b: 114 },
+      { name: 'Orange', r: 255, g: 165, b: 0 },
+      { name: 'Amber', r: 255, g: 191, b: 0 },
+      { name: 'Gold', r: 255, g: 215, b: 0 },
+      { name: 'Yellow', r: 255, g: 255, b: 0 },
+      { name: 'Khaki', r: 240, g: 230, b: 140 },
+      { name: 'Olive', r: 128, g: 128, b: 0 },
+      { name: 'Lime', r: 50, g: 205, b: 50 },
+      { name: 'Green', r: 0, g: 128, b: 0 },
+      { name: 'Forest Green', r: 34, g: 139, b: 34 },
+      { name: 'Mint', r: 152, g: 255, b: 152 },
+      { name: 'Emerald', r: 80, g: 200, b: 120 },
+      { name: 'Teal', r: 0, g: 128, b: 128 },
+      { name: 'Cyan', r: 0, g: 255, b: 255 },
+      { name: 'Turquoise', r: 64, g: 224, b: 208 },
+      { name: 'Sky Blue', r: 135, g: 206, b: 235 },
+      { name: 'Steel Blue', r: 70, g: 130, b: 180 },
+      { name: 'Royal Blue', r: 65, g: 105, b: 225 },
+      { name: 'Blue', r: 0, g: 0, b: 255 },
+      { name: 'Navy', r: 0, g: 0, b: 128 },
+      { name: 'Indigo', r: 75, g: 0, b: 130 },
+      { name: 'Purple', r: 128, g: 0, b: 128 },
+      { name: 'Violet', r: 148, g: 0, b: 211 },
+      { name: 'Lavender', r: 230, g: 230, b: 250 },
+      { name: 'Magenta', r: 255, g: 0, b: 255 },
+      { name: 'Hot Pink', r: 255, g: 105, b: 180 },
+      { name: 'Pink', r: 255, g: 192, b: 203 },
+      { name: 'Rose', r: 255, g: 0, b: 127 }
+    ];
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2200);
+    }
+
+    function copyText(text, buttonEl, labelOverride) {
+      const onSuccess = () => {
+        if (buttonEl) {
+          const original = buttonEl.textContent;
+          buttonEl.textContent = 'Copied!';
+          buttonEl.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-300');
+          setTimeout(() => {
+            buttonEl.textContent = original;
+            buttonEl.classList.remove('bg-emerald-50', 'text-emerald-700', 'border-emerald-300');
+          }, 1200);
+        }
+        showToast(labelOverride || `Copied ${text}`);
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(onSuccess).catch(() => fallbackCopy(text, onSuccess));
+      } else {
+        fallbackCopy(text, onSuccess);
+      }
+    }
+
+    function fallbackCopy(text, onSuccess) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        onSuccess();
+      } catch (err) {
+        showToast('Could not copy automatically');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function rgbToHex(r, g, b) {
+      const toHex = (n) => n.toString(16).padStart(2, '0').toUpperCase();
+      return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+    }
+
+    function getClosestColorName(r, g, b) {
+      let bestName = 'Unknown';
+      let bestDist = Infinity;
+      for (const c of NAMED_COLORS) {
+        const dist = (r - c.r) ** 2 + (g - c.g) ** 2 + (b - c.b) ** 2;
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestName = c.name;
+        }
+      }
+      return bestName;
+    }
+
+    function getGroupingLabel(step) {
+      if (step <= 12) return `Fine (${step})`;
+      if (step <= 24) return `Balanced (${step})`;
+      return `Broad (${step})`;
+    }
+
+    function downloadSwatchCard(color) {
+      const card = document.createElement('canvas');
+      card.width = 520;
+      card.height = 340;
+      const cctx = card.getContext('2d');
+
+      // White card background
+      cctx.fillStyle = '#FFFFFF';
+      cctx.fillRect(0, 0, card.width, card.height);
+
+      // Top color patch
+      const patchHeight = 200;
+      cctx.fillStyle = color.hex;
+      cctx.fillRect(0, 0, card.width, patchHeight);
+
+      // Subtle divider line between patch and text footer
+      cctx.fillStyle = '#E2E8F0';
+      cctx.fillRect(0, patchHeight, card.width, 1);
+
+      // Color name
+      cctx.fillStyle = '#0F172A';
+      cctx.font = '700 24px Inter, system-ui, sans-serif';
+      cctx.fillText(color.name, 28, 246);
+
+      // Optional usage proportion badge on the right
+      if (typeof color.percent === 'number') {
+        const pctText = `${color.percent.toFixed(1)}%`;
+        cctx.fillStyle = '#4338CA';
+        cctx.font = '700 20px Inter, system-ui, sans-serif';
+        const metrics = cctx.measureText(pctText);
+        cctx.fillText(pctText, card.width - metrics.width - 28, 246);
+      }
+
+      // HEX and RGB values
+      const rgbText = `rgb(${color.r}, ${color.g}, ${color.b})`;
+      cctx.fillStyle = '#475569';
+      cctx.font = '500 17px monospace';
+      cctx.fillText(`HEX: ${color.hex}`, 28, 284);
+      cctx.fillText(`RGB: ${rgbText}`, 28, 312);
+
+      // Outer border for clean edges on light colors
+      cctx.strokeStyle = '#CBD5E1';
+      cctx.lineWidth = 2;
+      cctx.strokeRect(1, 1, card.width - 2, card.height - 2);
+
+      const safeName = color.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const link = document.createElement('a');
+      link.download = `color-${safeName}-${color.hex.slice(1)}.png`;
+      link.href = card.toDataURL('image/png');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast(`Downloaded ${color.name} (${color.hex})`);
+    }
+
+    function analyzeImage(imgElement) {
+      if (!imgElement || !imgElement.naturalWidth) return;
+
+      // Keep a full-resolution copy on pickCanvas for accurate eyedropper reads
+      pickCanvas.width = imgElement.naturalWidth;
+      pickCanvas.height = imgElement.naturalHeight;
+      pickCtx.drawImage(imgElement, 0, 0);
+
+      const maxDim = 120;
+      const scale = Math.min(1, maxDim / Math.max(imgElement.naturalWidth, imgElement.naturalHeight));
+      const width = Math.max(1, Math.round(imgElement.naturalWidth * scale));
+      const height = Math.max(1, Math.round(imgElement.naturalHeight * scale));
+
+      workCanvas.width = width;
+      workCanvas.height = height;
+      ctx.drawImage(imgElement, 0, 0, width, height);
+
+      const { data } = ctx.getImageData(0, 0, width, height);
+      const buckets = new Map();
+      let totalPixels = 0;
+
+      const step = Number(groupingSlider.value);
+      const maxColors = Number(colorCountSlider.value);
+
+      for (let i = 0; i < data.length; i += 4) {
+        const alpha = data[i + 3];
+        if (alpha < 128) continue;
+
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+
+        const qr = Math.min(255, Math.round(r / step) * step);
+        const qg = Math.min(255, Math.round(g / step) * step);
+        const qb = Math.min(255, Math.round(b / step) * step);
+        const key = `${qr},${qg},${qb}`;
+
+        if (!buckets.has(key)) {
+          buckets.set(key, { rSum: 0, gSum: 0, bSum: 0, count: 0 });
+        }
+        const entry = buckets.get(key);
+        entry.rSum += r;
+        entry.gSum += g;
+        entry.bSum += b;
+        entry.count += 1;
+        totalPixels += 1;
+      }
+
+      if (totalPixels === 0) {
+        currentColors = [];
+        paletteBar.innerHTML = '';
+        colorList.innerHTML = '<p class="text-sm text-slate-500">No visible pixels found in this image.</p>';
+        summaryText.textContent = '0 colors';
+        return;
+      }
+
+      currentColors = Array.from(buckets.values())
+        .map((entry) => {
+          const r = Math.round(entry.rSum / entry.count);
+          const g = Math.round(entry.gSum / entry.count);
+          const b = Math.round(entry.bSum / entry.count);
+          const percent = (entry.count / totalPixels) * 100;
+          return {
+            r,
+            g,
+            b,
+            hex: rgbToHex(r, g, b),
+            name: getClosestColorName(r, g, b),
+            percent
+          };
+        })
+        .sort((a, b) => b.percent - a.percent)
+        .slice(0, maxColors);
+
+      renderColors(currentColors, totalPixels);
+    }
+
+    function renderColors(colors, totalPixels) {
+      summaryText.textContent = `Top ${colors.length} colors · ${totalPixels.toLocaleString()} pixels sampled`;
+
+      const totalShownPct = colors.reduce((sum, c) => sum + c.percent, 0) || 1;
+      paletteBar.innerHTML = colors.map((color) => {
+        const widthPct = (color.percent / totalShownPct) * 100;
+        return `<div class="h-full transition-all" style="width: ${widthPct.toFixed(2)}%; background-color: ${color.hex};" title="${color.name} · ${color.hex} (${color.percent.toFixed(1)}%)"></div>`;
+      }).join('');
+
+      colorList.innerHTML = colors.map((color, index) => {
+        const rgbString = `rgb(${color.r}, ${color.g}, ${color.b})`;
+        return `
+          <div class="flex items-center gap-3 sm:gap-4 p-3 rounded-xl border border-slate-200 bg-slate-50/60">
+            <div class="w-12 h-12 rounded-lg border border-slate-300 shrink-0 shadow-inner" style="background-color: ${color.hex};"></div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-xs font-semibold text-slate-400">#${index + 1}</span>
+                  <span class="font-semibold text-slate-900 truncate">${color.name}</span>
+                </div>
+                <span class="text-sm font-bold text-indigo-700 shrink-0">${color.percent.toFixed(1)}%</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 mt-1.5">
+                <button type="button" data-copy="${color.hex}" class="copy-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-xs font-mono text-slate-700 transition" title="Copy HEX code">
+                  ${color.hex}
+                </button>
+                <button type="button" data-copy="${rgbString}" class="copy-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-slate-200 bg-white hover:bg-slate-100 text-xs font-mono text-slate-700 transition" title="Copy RGB code">
+                  ${rgbString}
+                </button>
+                <button type="button" data-download-index="${index}" class="download-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-xs font-medium text-indigo-700 transition sm:ml-auto" title="Download color swatch PNG">
+                  <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+                  </svg>
+                  Download
+                </button>
+              </div>
+              <div class="mt-2 h-2 w-full bg-slate-200 rounded-full overflow-hidden">
+                <div class="h-full rounded-full transition-all" style="width: ${Math.max(2, color.percent).toFixed(1)}%; background-color: ${color.hex};"></div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function loadImageFile(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('Please choose a valid image file.');
+        return;
+      }
+      pickedBox.classList.add('hidden');
+      fileNameEl.textContent = file.name;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        previewImg.onload = () => analyzeImage(previewImg);
+        previewImg.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function loadSampleImage() {
+      const sampleCanvas = document.createElement('canvas');
+      sampleCanvas.width = 400;
+      sampleCanvas.height = 240;
+      const sctx = sampleCanvas.getContext('2d');
+
+      sctx.fillStyle = '#1D3557';
+      sctx.fillRect(0, 0, 400, 90);
+      sctx.fillStyle = '#E63946';
+      sctx.fillRect(0, 90, 400, 50);
+      sctx.fillStyle = '#FFB703';
+      sctx.fillRect(0, 140, 400, 35);
+      sctx.beginPath();
+      sctx.arc(200, 140, 38, 0, Math.PI * 2);
+      sctx.fill();
+      sctx.fillStyle = '#2A9D8F';
+      sctx.fillRect(0, 175, 400, 65);
+
+      pickedBox.classList.add('hidden');
+      fileNameEl.textContent = 'Sample Sunset.png';
+      previewImg.onload = () => analyzeImage(previewImg);
+      previewImg.src = sampleCanvas.toDataURL('image/png');
+    }
+
+    // Eyedropper: click anywhere on previewImg to inspect that exact pixel
+    previewImg.addEventListener('click', (event) => {
+      if (!previewImg.naturalWidth) return;
+      const rect = previewImg.getBoundingClientRect();
+      const x = Math.min(
+        previewImg.naturalWidth - 1,
+        Math.max(0, Math.floor(((event.clientX - rect.left) / rect.width) * previewImg.naturalWidth))
+      );
+      const y = Math.min(
+        previewImg.naturalHeight - 1,
+        Math.max(0, Math.floor(((event.clientY - rect.top) / rect.height) * previewImg.naturalHeight))
+      );
+
+      const pixel = pickCtx.getImageData(x, y, 1, 1).data;
+      const r = pixel[0];
+      const g = pixel[1];
+      const b = pixel[2];
+      const hex = rgbToHex(r, g, b);
+      const rgbString = `rgb(${r}, ${g}, ${b})`;
+      const name = getClosestColorName(r, g, b);
+
+      pickedColor = { r, g, b, hex, name };
+      pickedSwatch.style.backgroundColor = hex;
+      pickedName.textContent = name;
+      pickedHexBtn.textContent = hex;
+      pickedHexBtn.dataset.copy = hex;
+      pickedRgbBtn.textContent = rgbString;
+      pickedRgbBtn.dataset.copy = rgbString;
+      pickedBox.classList.remove('hidden');
+    });
+
+    pickedHexBtn.addEventListener('click', () => copyText(pickedHexBtn.dataset.copy, pickedHexBtn));
+    pickedRgbBtn.addEventListener('click', () => copyText(pickedRgbBtn.dataset.copy, pickedRgbBtn));
+    pickedDownloadBtn.addEventListener('click', () => {
+      if (pickedColor) downloadSwatchCard(pickedColor);
+    });
+
+    // Event delegation for dynamically rendered copy & download buttons
+    colorList.addEventListener('click', (event) => {
+      const copyBtn = event.target.closest('.copy-btn');
+      if (copyBtn) {
+        copyText(copyBtn.dataset.copy, copyBtn);
+        return;
+      }
+      const downloadBtn = event.target.closest('.download-btn');
+      if (downloadBtn) {
+        const idx = Number(downloadBtn.dataset.downloadIndex);
+        if (currentColors[idx]) downloadSwatchCard(currentColors[idx]);
+      }
+    });
+
+    copyCssBtn.addEventListener('click', () => {
+      if (!currentColors.length) {
+        showToast('No colors to export yet.');
+        return;
+      }
+      const lines = currentColors.map((c, i) => `  --color-${i + 1}: ${c.hex}; /* ${c.name} (${c.percent.toFixed(1)}%) */`);
+      const css = `:root {\n${lines.join('\n')}\n}`;
+      copyText(css, copyCssBtn, 'Copied CSS variables to clipboard');
+    });
+
+    imageInput.addEventListener('change', (event) => {
+      loadImageFile(event.target.files[0]);
+    });
+
+    dropZone.addEventListener('dragover', (event) => {
+      event.preventDefault();
+      dropZone.classList.add('border-indigo-400', 'bg-indigo-50/40');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('border-indigo-400', 'bg-indigo-50/40');
+    });
+
+    dropZone.addEventListener('drop', (event) => {
+      event.preventDefault();
+      dropZone.classList.remove('border-indigo-400', 'bg-indigo-50/40');
+      const file = event.dataTransfer.files[0];
+      loadImageFile(file);
+    });
+
+    colorCountSlider.addEventListener('input', () => {
+      colorCountValue.textContent = colorCountSlider.value;
+      analyzeImage(previewImg);
+    });
+
+    groupingSlider.addEventListener('input', () => {
+      groupingValue.textContent = getGroupingLabel(Number(groupingSlider.value));
+      analyzeImage(previewImg);
+    });
+
+    sampleBtn.addEventListener('click', loadSampleImage);
+    window.addEventListener('load', loadSampleImage);
+  </script>
+</body>
+</html>

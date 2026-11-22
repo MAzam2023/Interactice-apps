@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A–Z Object Explorer</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Fredoka', ui-rounded, system-ui, sans-serif;
+      background: linear-gradient(180deg, #F0F9FF 0%, #FFFBEB 100%);
+      min-height: 100vh;
+    }
+    .letter-btn {
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .letter-btn:hover {
+      transform: translateY(-2px) scale(1.05);
+    }
+    .letter-btn.active {
+      background-color: #F59E0B;
+      border-color: #D97706;
+      color: #0F172A;
+      transform: scale(1.07);
+      box-shadow: 0 4px 0 #D97706;
+    }
+    .obj-card {
+      transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease;
+    }
+    .obj-card:hover {
+      transform: translateY(-4px) scale(1.02);
+      box-shadow: 0 12px 24px -8px rgba(15, 23, 42, 0.14);
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .pop-in {
+      animation: popIn 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="text-slate-800 pb-12">
+
+  <!-- Header -->
+  <header class="bg-white/90 backdrop-blur border-b-4 border-sky-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-400 to-indigo-500 flex items-center justify-center shadow-md text-white text-2xl">
+          🔤
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold text-slate-900 leading-tight">A–Z Object Explorer</h1>
+          <p class="text-xs sm:text-sm text-slate-500 font-medium">Pick a letter, explore 5 objects &amp; click any object to read about it!</p>
+        </div>
+      </div>
+      <div class="text-sm font-bold text-amber-900 bg-amber-100 border-2 border-amber-300 px-3.5 py-1.5 rounded-full">
+        Letter: <span id="activeLetterBadge">A</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 pt-5 space-y-6">
+
+    <!-- Step 1: A-Z Letter Picker -->
+    <section aria-labelledby="letterHeading" class="bg-white rounded-3xl p-4 sm:p-5 shadow-sm border-4 border-sky-200">
+      <h2 id="letterHeading" class="text-lg font-bold text-sky-900 mb-3 flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-sky-500 text-white text-sm font-bold">1</span>
+        Select a Letter (A–Z)
+      </h2>
+      <div id="alphabetGrid" class="grid grid-cols-7 sm:grid-cols-9 lg:grid-cols-[repeat(13,minmax(0,1fr))] gap-2"></div>
+    </section>
+
+    <!-- Step 2: 5 Objects Grid -->
+    <section id="objectsSection" aria-labelledby="objectsHeading" class="space-y-3">
+      <h2 id="objectsHeading" class="text-lg sm:text-xl font-bold text-emerald-900 flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-emerald-500 text-white text-sm font-bold">2</span>
+        5 Objects Starting With "<span id="objectsLetterSpan" class="text-amber-600">A</span>" (Click any object!)
+      </h2>
+
+      <div id="objectsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"></div>
+    </section>
+
+    <!-- Step 3: Object Description View (shown when an object is clicked) -->
+    <section id="detailSection" class="hidden bg-white rounded-3xl p-5 sm:p-7 shadow-md border-4 border-violet-300 pop-in" aria-labelledby="detailTitle">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <button id="backToObjectsBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm transition">
+          ← Back to 5 Objects
+        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="detailCategory" class="px-3 py-1 rounded-full bg-violet-100 text-violet-800 text-xs font-bold border border-violet-200">Category</span>
+          <button id="readAloudBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-sm transition">
+            🔊 Read Aloud (Urdu)
+          </button>
+          <button id="downloadDetailBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm shadow-sm transition">
+            ⬇ Download
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+        <div id="detailImageBox" class="md:col-span-5 w-52 sm:w-60 aspect-[3/4] mx-auto bg-slate-50 rounded-2xl border-2 border-slate-200 p-2 flex items-center justify-center overflow-hidden">
+          <!-- Vertical AR (3:4) Object image/icon -->
+        </div>
+        <div class="md:col-span-7 space-y-3">
+          <div class="text-sm font-bold text-amber-600 uppercase tracking-wide" id="detailLetterLine">A is for...</div>
+          <h3 id="detailTitle" class="text-3xl font-bold text-slate-900">Apple</h3>
+          <p id="detailDesc" class="text-base sm:text-lg text-slate-700 leading-relaxed font-medium"></p>
+          <p id="detailUrduDesc" dir="rtl" style="font-family: 'Noto Sans Arabic', system-ui, sans-serif;" class="hidden text-base sm:text-lg text-sky-900 bg-sky-50 border border-sky-200 rounded-xl p-3.5 leading-loose font-medium text-right"></p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const AZ_OBJECTS = {
+      A: [
+        { name: 'Apple', icon: '🍎', cat: 'Fruit', desc: 'An apple is a crisp, sweet fruit that grows on trees. Apples come in red, green, and yellow colors and are packed with healthy vitamins and fiber.' },
+        { name: 'Airplane', icon: '✈️', cat: 'Vehicle', desc: 'An airplane is a flying vehicle with wings and engines. It carries passengers and cargo high in the sky across cities and oceans.' },
+        { name: 'Ant', icon: '🐜', cat: 'Insect', desc: 'An ant is a tiny, hardworking insect that lives in big underground colonies. Ants can lift objects many times heavier than their own body!' },
+        { name: 'Anchor', icon: '⚓', cat: 'Tool', desc: 'An anchor is a heavy metal hook dropped from a ship into the water. It grabs onto the seabed to keep the boat from drifting away.' },
+        { name: 'Astronaut', icon: '👩‍🚀', cat: 'Explorer', desc: 'An astronaut is a trained space traveler who rides rockets into outer space to explore the Moon, space stations, and stars.' }
+      ],
+      B: [
+        { name: 'Ball', icon: '⚽', cat: 'Toy', desc: 'A ball is a round object used in games and sports like soccer, basketball, and tennis. You can bounce, roll, throw, or kick it.' },
+        { name: 'Banana', icon: '🍌', cat: 'Fruit', desc: 'A banana is a long, curved yellow fruit with a soft, sweet inside. It grows in bunches in warm tropical places and gives you quick energy.' },
+        { name: 'Butterfly', icon: '🦋', cat: 'Insect', desc: 'A butterfly is a colorful flying insect with four delicate wings. It starts life as a caterpillar before transforming inside a chrysalis.' },
+        { name: 'Bicycle', icon: '🚲', cat: 'Vehicle', desc: 'A bicycle has two wheels and pedals powered by your feet. Riding a bike is great exercise and a fun way to travel around your neighborhood.' },
+        { name: 'Boat', icon: '⛵', cat: 'Vehicle', desc: 'A boat is a watercraft designed to float and travel across rivers, lakes, and oceans using sails, oars, or engines.' }
+      ],
+      C: [
+        { name: 'Cat', icon: '🐱', cat: 'Animal', desc: 'A cat is a soft, furry pet known for purring, chasing toys, and taking cozy naps. Cats have sharp night vision and great balance.' },
+        { name: 'Car', icon: '🚗', cat: 'Vehicle', desc: 'A car is a four-wheeled vehicle that drives on roads to take families to school, work, and fun trips.' },
+        { name: 'Camera', icon: '📷', cat: 'Device', desc: 'A camera captures photographs and videos of special moments, landscapes, and people using a lens and light.' },
+        { name: 'Cake', icon: '🎂', cat: 'Food', desc: 'A cake is a sweet baked dessert often decorated with frosting and candles to celebrate birthdays and happy occasions.' },
+        { name: 'Clock', icon: '🕰️', cat: 'Tool', desc: 'A clock measures and shows the time of day in hours, minutes, and seconds so we know when to wake up, eat, and play.' }
+      ],
+      D: [
+        { name: 'Dog', icon: '🐶', cat: 'Animal', desc: 'A dog is a friendly, loyal pet that loves going on walks and playing fetch. Dogs have an amazing sense of smell.' },
+        { name: 'Drum', icon: '🥁', cat: 'Music', desc: 'A drum is a musical instrument you play by tapping it with sticks or your hands to create steady rhythms and beats.' },
+        { name: 'Duck', icon: '🦆', cat: 'Bird', desc: 'A duck is a water bird with webbed feet for swimming and waterproof feathers that keep it dry in ponds and lakes.' },
+        { name: 'Diamond', icon: '💎', cat: 'Gem', desc: 'A diamond is a sparkling, super-hard natural crystal formed deep underground over millions of years.' },
+        { name: 'Dolphin', icon: '🐬', cat: 'Sea Animal', desc: 'A dolphin is a smart, playful ocean mammal that breathes air through a blowhole and communicates using clicks and whistles.' }
+      ],
+      E: [
+        { name: 'Elephant', icon: '🐘', cat: 'Animal', desc: 'An elephant is the largest land animal on Earth. It uses its long, flexible trunk to drink water, grab food, and greet friends.' },
+        { name: 'Egg', icon: '🥚', cat: 'Food', desc: 'An egg has a protective outer shell and is laid by birds, reptiles, and fish—and is also a nutritious breakfast food!' },
+        { name: 'Eagle', icon: '🦅', cat: 'Bird', desc: 'An eagle is a powerful bird of prey with huge wings and sharp eyesight that lets it spot tiny movements from high in the sky.' },
+        { name: 'Envelope', icon: '✉️', cat: 'Stationery', desc: 'An envelope is a folded paper sleeve used to hold and protect letters or greeting cards sent through the mail.' },
+        { name: 'Earth', icon: '🌍', cat: 'Planet', desc: 'Earth is our home planet—the third planet from the Sun—covered with blue oceans, green forests, deserts, and icy poles.' }
+      ],
+      F: [
+        { name: 'Fish', icon: '🐟', cat: 'Sea Animal', desc: 'A fish is an animal that lives underwater, breathes through gills, and swims using its fins and tail.' },
+        { name: 'Flower', icon: '🌸', cat: 'Nature', desc: 'A flower is the colorful, fragrant part of a plant that attracts bees and butterflies and helps the plant make seeds.' },
+        { name: 'Frog', icon: '🐸', cat: 'Animal', desc: 'A frog is an amphibian that can live both in water and on land. It has strong back legs for leaping high!' },
+        { name: 'Flag', icon: '🚩', cat: 'Symbol', desc: 'A flag is a piece of fabric with special colors and patterns used to represent a country, team, or celebration.' },
+        { name: 'Firetruck', icon: '🚒', cat: 'Vehicle', desc: 'A firetruck is a bright red emergency vehicle equipped with ladders, hoses, and sirens to help firefighters put out fires.' }
+      ],
+      G: [
+        { name: 'Giraffe', icon: '🦒', cat: 'Animal', desc: 'A giraffe is the tallest animal on land! Its super-long neck helps it reach tender leaves at the tops of tall trees.' },
+        { name: 'Guitar', icon: '🎸', cat: 'Music', desc: 'A guitar is a stringed musical instrument played by plucking or strumming its six strings with your fingers or a pick.' },
+        { name: 'Grapes', icon: '🍇', cat: 'Fruit', desc: 'Grapes are small, juicy berries that grow together in clusters on vines and can be green, red, or deep purple.' },
+        { name: 'Glasses', icon: '👓', cat: 'Accessory', desc: 'Glasses have clear lenses held in a frame to help people see words and distant objects sharply, or to shade eyes from the sun.' },
+        { name: 'Globe', icon: '🌐', cat: 'Learning', desc: 'A globe is a round 3D model of Earth showing all the continents, countries, and oceans in their true shapes.' }
+      ],
+      H: [
+        { name: 'Hat', icon: '👒', cat: 'Clothing', desc: 'A hat is worn on your head to keep you warm in winter, shade your face from the sun, or complete an outfit.' },
+        { name: 'House', icon: '🏠', cat: 'Building', desc: 'A house is a cozy building where families live, cook meals, sleep safely, and spend time together.' },
+        { name: 'Horse', icon: '🐴', cat: 'Animal', desc: 'A horse is a strong, fast animal with hooves and a flowing mane that people have ridden and cared for over thousands of years.' },
+        { name: 'Helicopter', icon: '🚁', cat: 'Vehicle', desc: 'A helicopter is an aircraft with spinning blades on top that allow it to lift straight up, hover in place, and land in small spaces.' },
+        { name: 'Heart', icon: '❤️', cat: 'Body & Symbol', desc: 'Your heart is a hardworking muscle in your chest that pumps blood throughout your body—and a symbol of love and kindness.' }
+      ],
+      I: [
+        { name: 'Ice Cream', icon: '🍦', cat: 'Treat', desc: 'Ice cream is a cold, creamy, sweet dessert made from milk and sugar, served in cones or bowls with flavors like vanilla and chocolate.' },
+        { name: 'Igloo', icon: '🧊', cat: 'Shelter', desc: 'An igloo is a dome-shaped winter shelter built from blocks of packed snow that surprisingly traps warmth inside.' },
+        { name: 'Island', icon: '🏝️', cat: 'Nature', desc: 'An island is a piece of land completely surrounded by water, found in oceans, seas, lakes, and rivers.' },
+        { name: 'Iguana', icon: '🦎', cat: 'Reptile', desc: 'An iguana is a scaly green lizard with a row of spikes along its back that loves basking in warm sunshine.' },
+        { name: 'Iron', icon: '🧲', cat: 'Metal', desc: 'Iron is a strong, silvery metal found in Earth’s rocks—and magnets stick tightly to it!' }
+      ],
+      J: [
+        { name: 'Jacket', icon: '🧥', cat: 'Clothing', desc: 'A jacket is an outer coat worn over your shirt to protect you from chilly wind, rain, or cold weather.' },
+        { name: 'Jellyfish', icon: '🪼', cat: 'Sea Animal', desc: 'A jellyfish is a soft, bell-shaped sea creature that drifts gracefully through ocean currents and sometimes glows in the dark.' },
+        { name: 'Jet', icon: '🛩️', cat: 'Vehicle', desc: 'A jet is a super-fast airplane powered by jet engines that push air backward to zoom through the sky.' },
+        { name: 'Jar', icon: '🫙', cat: 'Container', desc: 'A jar is a sturdy glass or plastic container with a lid used to store jam, honey, pickles, or craft supplies.' },
+        { name: 'Jeep', icon: '🚙', cat: 'Vehicle', desc: 'A jeep is a rugged four-wheel-drive vehicle built to travel over bumpy dirt roads, hills, and muddy trails.' }
+      ],
+      K: [
+        { name: 'Kite', icon: '🪁', cat: 'Toy', desc: 'A kite is a lightweight frame covered with fabric or paper that flies high in the wind while you hold its string.' },
+        { name: 'Kangaroo', icon: '🦘', cat: 'Animal', desc: 'A kangaroo is an Australian marsupial with powerful hind legs for hopping and a cozy pouch to carry its baby joey.' },
+        { name: 'Key', icon: '🔑', cat: 'Tool', desc: 'A key is a small metal tool shaped with special notches to lock and unlock doors, padlocks, and treasure boxes.' },
+        { name: 'Kettle', icon: '🫖', cat: 'Kitchen', desc: 'A kettle is a pot with a spout and handle used to heat up water for making tea, hot chocolate, or soup.' },
+        { name: 'Kiwi', icon: '🥝', cat: 'Fruit', desc: 'A kiwi is a small fuzzy brown fruit with bright green, tangy-sweet flesh and tiny edible black seeds inside.' }
+      ],
+      L: [
+        { name: 'Lion', icon: '🦁', cat: 'Animal', desc: 'A lion is a big wild cat known as the king of the savanna. Male lions have a thick golden mane around their head.' },
+        { name: 'Lamp', icon: '💡', cat: 'Home', desc: 'A lamp holds a light bulb and shines bright light into a room so you can read books and see clearly at night.' },
+        { name: 'Leaf', icon: '🍃', cat: 'Nature', desc: 'A leaf grows on trees and plants and uses sunlight, water, and air to make food for the plant through photosynthesis.' },
+        { name: 'Lemon', icon: '🍋', cat: 'Fruit', desc: 'A lemon is a bright yellow citrus fruit with a zesty, sour juice used to make refreshing lemonade.' },
+        { name: 'Ladder', icon: '🪜', cat: 'Tool', desc: 'A ladder has steps called rungs between two long rails, helping people safely climb up to high shelves or roofs.' }
+      ],
+      M: [
+        { name: 'Moon', icon: '🌙', cat: 'Space', desc: 'The Moon is Earth’s natural satellite that orbits around us and shines in the night sky by reflecting sunlight.' },
+        { name: 'Monkey', icon: '🐒', cat: 'Animal', desc: 'A monkey is an energetic, clever animal that loves climbing trees and swinging between branches using its hands and tail.' },
+        { name: 'Mountain', icon: '⛰️', cat: 'Nature', desc: 'A mountain is a huge landform that rises high above the surrounding land, often with snowy peaks at the top.' },
+        { name: 'Magnet', icon: '🧲', cat: 'Science', desc: 'A magnet creates an invisible force field that pulls iron and steel objects toward it without even touching them.' },
+        { name: 'Mango', icon: '🥭', cat: 'Fruit', desc: 'A mango is a sweet, juicy golden-orange tropical fruit with one large flat seed in the middle.' }
+      ],
+      N: [
+        { name: 'Nest', icon: '🪺', cat: 'Nature', desc: 'A nest is a cozy home woven from twigs, grass, and leaves where birds lay their eggs and raise baby chicks.' },
+        { name: 'Necklace', icon: '📿', cat: 'Accessory', desc: 'A necklace is a decorative chain, cord, or string of beads worn around the neck as jewelry.' },
+        { name: 'Notebook', icon: '📓', cat: 'Stationery', desc: 'A notebook is a bound stack of blank or lined pages used for writing stories, solving math, and drawing pictures.' },
+        { name: 'Narwhal', icon: '🐳', cat: 'Sea Animal', desc: 'A narwhal is an Arctic whale famous for its long spiral tusk, earning it the nickname "unicorn of the sea."' },
+        { name: 'Nut', icon: '🥜', cat: 'Food', desc: 'A nut is a crunchy, energy-rich seed inside a hard shell, such as walnuts, almonds, and hazelnuts.' }
+      ],
+      O: [
+        { name: 'Owl', icon: '🦉', cat: 'Bird', desc: 'An owl is a nocturnal bird with big forward-facing eyes and silent feathers that let it fly quietly in the dark.' },
+        { name: 'Orange', icon: '🍊', cat: 'Fruit', desc: 'An orange is a round, bright citrus fruit full of vitamin C, wrapped in a fragrant peel with juicy segments inside.' },
+        { name: 'Octopus', icon: '🐙', cat: 'Sea Animal', desc: 'An octopus is a clever sea creature with eight flexible arms, three hearts, and the ability to change color to blend in.' },
+        { name: 'Onion', icon: '🧅', cat: 'Vegetable', desc: 'An onion is a layered vegetable that grows underground and adds rich flavor to soups, curries, and salads.' },
+        { name: 'Ocean', icon: '🌊', cat: 'Nature', desc: 'An ocean is a vast body of salty water covering most of Earth’s surface and home to millions of marine creatures.' }
+      ],
+      P: [
+        { name: 'Penguin', icon: '🐧', cat: 'Bird', desc: 'A penguin is a black-and-white bird that cannot fly in the air, but uses its wings like flippers to swim super fast underwater.' },
+        { name: 'Piano', icon: '🎹', cat: 'Music', desc: 'A piano is a large keyboard instrument with black and white keys that strike strings inside to make rich musical notes.' },
+        { name: 'Pineapple', icon: '🍍', cat: 'Fruit', desc: 'A pineapple is a tropical fruit with a spiky crown of leaves, rough diamond-patterned skin, and sweet yellow flesh.' },
+        { name: 'Pencil', icon: '✏️', cat: 'Stationery', desc: 'A pencil is a wooden writing and drawing tool with a dark graphite core and an eraser on top.' },
+        { name: 'Parachute', icon: '🪂', cat: 'Equipment', desc: 'A parachute is a large fabric canopy that fills with air to slow someone down gently as they float safely to the ground.' }
+      ],
+      Q: [
+        { name: 'Queen', icon: '👑', cat: 'Royalty', desc: 'A queen is a female ruler of a kingdom—and also the most powerful piece on a chessboard!' },
+        { name: 'Quilt', icon: '🛏️', cat: 'Home', desc: 'A quilt is a warm, stitched blanket made by sewing together colorful patches of fabric with soft padding inside.' },
+        { name: 'Quail', icon: '🐦', cat: 'Bird', desc: 'A quail is a small, plump ground bird often recognized by the cute little feather plume curving over its head.' },
+        { name: 'Question Mark', icon: '❓', cat: 'Symbol', desc: 'A question mark (?) goes at the end of a sentence whenever you are asking something to learn more!' },
+        { name: 'Quartz', icon: '💎', cat: 'Mineral', desc: 'Quartz is a sparkling mineral crystal found in rocks all over Earth and even used inside watches to keep accurate time.' }
+      ],
+      R: [
+        { name: 'Rabbit', icon: '🐰', cat: 'Animal', desc: 'A rabbit is a gentle, furry mammal with long ears, a twitching nose, and strong back legs for hopping.' },
+        { name: 'Rainbow', icon: '🌈', cat: 'Nature', desc: 'A rainbow is a colorful arc of red, orange, yellow, green, blue, and violet light that appears when sunlight shines through raindrops.' },
+        { name: 'Rocket', icon: '🚀', cat: 'Space', desc: 'A rocket is a tall, powerful spacecraft that blasts off with fiery thrust to carry satellites and astronauts into space.' },
+        { name: 'Ring', icon: '💍', cat: 'Accessory', desc: 'A ring is a small circular band worn on a finger as jewelry or a special keepsake.' },
+        { name: 'Robot', icon: '🤖', cat: 'Technology', desc: 'A robot is a programmable machine that can sense its surroundings and perform helpful tasks automatically.' }
+      ],
+      S: [
+        { name: 'Sun', icon: '☀️', cat: 'Space', desc: 'The Sun is the bright star at the center of our solar system that gives Earth warmth and light every day.' },
+        { name: 'Star', icon: '⭐', cat: 'Space', desc: 'A star is a giant glowing ball of hot gas twinkling far away in the night sky.' },
+        { name: 'Strawberry', icon: '🍓', cat: 'Fruit', desc: 'A strawberry is a sweet, bright red berry covered with tiny seeds on the outside and topped with a green leafy cap.' },
+        { name: 'Ship', icon: '🚢', cat: 'Vehicle', desc: 'A ship is a very large boat built to carry passengers or heavy cargo containers across deep oceans.' },
+        { name: 'Sunflower', icon: '🌻', cat: 'Nature', desc: 'A sunflower is a tall plant with a giant bright yellow flower head that turns to follow the Sun across the sky.' }
+      ],
+      T: [
+        { name: 'Tiger', icon: '🐯', cat: 'Animal', desc: 'A tiger is the largest wild cat in the world, famous for its orange fur and unique black stripes.' },
+        { name: 'Train', icon: '🚂', cat: 'Vehicle', desc: 'A train is a line of connected rail cars pulled along metal tracks by a locomotive engine.' },
+        { name: 'Tree', icon: '🌳', cat: 'Nature', desc: 'A tree is a tall plant with a woody trunk, roots underground, and leafy branches that give shade and clean oxygen.' },
+        { name: 'Telescope', icon: '🔭', cat: 'Science', desc: 'A telescope uses curved lenses or mirrors to make distant stars, planets, and the Moon look big and clear.' },
+        { name: 'Turtle', icon: '🐢', cat: 'Animal', desc: 'A turtle is a reptile with a hard protective shell on its back that it can tuck its head and legs inside.' }
+      ],
+      U: [
+        { name: 'Umbrella', icon: '☂️', cat: 'Everyday', desc: 'An umbrella is a folding canopy held over your head to keep you dry from rain or shaded from hot sunshine.' },
+        { name: 'Unicorn', icon: '🦄', cat: 'Fantasy', desc: 'A unicorn is a magical horse-like creature from storybooks with a single spiraling horn on its forehead.' },
+        { name: 'Unicycle', icon: '🛞', cat: 'Vehicle', desc: 'A unicycle is a pedal vehicle with only one wheel that requires great balance to ride!' },
+        { name: 'Ukulele', icon: '🎸', cat: 'Music', desc: 'A ukulele is a small four-stringed instrument from Hawaii that plays cheerful, sunny melodies.' },
+        { name: 'Urn', icon: '🏺', cat: 'Object', desc: 'An urn is a tall, rounded vase or decorative pot with a narrowed neck and base.' }
+      ],
+      V: [
+        { name: 'Violin', icon: '🎻', cat: 'Music', desc: 'A violin is a wooden string instrument held under your chin and played by drawing a horsehair bow across its four strings.' },
+        { name: 'Volcano', icon: '🌋', cat: 'Nature', desc: 'A volcano is a mountain with an opening at the top where hot melted rock, ash, and steam from deep inside Earth can erupt.' },
+        { name: 'Van', icon: '🚐', cat: 'Vehicle', desc: 'A van is a roomy box-shaped vehicle great for carrying big families, sports gear, or delivery packages.' },
+        { name: 'Vase', icon: '🏺', cat: 'Home', desc: 'A vase is an open container made of glass, ceramic, or clay used to hold fresh flowers and water.' },
+        { name: 'Vulture', icon: '🦅', cat: 'Bird', desc: 'A vulture is a large soaring bird with huge wings that helps keep nature clean.' }
+      ],
+      W: [
+        { name: 'Whale', icon: '🐋', cat: 'Sea Animal', desc: 'A whale is a giant ocean mammal—the blue whale is the biggest animal ever to live on Earth!' },
+        { name: 'Watch', icon: '⌚', cat: 'Accessory', desc: 'A watch is a small clock strapped around your wrist so you can check the time wherever you go.' },
+        { name: 'Watermelon', icon: '🍉', cat: 'Fruit', desc: 'A watermelon is a large green-striped fruit packed with sweet, refreshing pink juice and black seeds.' },
+        { name: 'Windmill', icon: '🌬️', cat: 'Building', desc: 'A windmill has tall spinning sails turned by the wind to grind grain or pump water.' },
+        { name: 'Wagon', icon: '🛒', cat: 'Vehicle', desc: 'A wagon is a four-wheeled cart with a handle used for pulling toys, garden supplies, or cargo.' }
+      ],
+      X: [
+        { name: 'Xylophone', icon: '🎶', cat: 'Music', desc: 'A xylophone is a musical instrument made of wooden bars of different lengths that play bright notes when tapped with mallets.' },
+        { name: 'X-ray', icon: '🩻', cat: 'Science', desc: 'An X-ray is a special kind of invisible light that doctors use to take pictures of the bones inside your body.' },
+        { name: 'X-ray Fish', icon: '🐟', cat: 'Sea Animal', desc: 'An X-ray fish is a small translucent freshwater fish whose backbone can be seen right through its body!' },
+        { name: 'Xigua', icon: '🍉', cat: 'Fruit', desc: 'Xigua is the Chinese name for watermelon—a juicy summer fruit grown in sunny fields.' },
+        { name: 'Xenops', icon: '🐦', cat: 'Bird', desc: 'A xenops is a tiny rainforest bird with an upturned beak that taps on tree bark looking for insects.' }
+      ],
+      Y: [
+        { name: 'Yo-yo', icon: '🪀', cat: 'Toy', desc: 'A yo-yo is a classic spinning toy on a string that rolls down and zips right back up to your hand.' },
+        { name: 'Yacht', icon: '⛵', cat: 'Vehicle', desc: 'A yacht is a sleek sailing or motor boat built for cruising smoothly across lakes and seas.' },
+        { name: 'Yak', icon: '🐃', cat: 'Animal', desc: 'A yak is a shaggy, long-haired ox with curved horns that lives high in the cold Himalayan mountains.' },
+        { name: 'Yarn', icon: '🧶', cat: 'Craft', desc: 'Yarn is a long, soft spun thread made from wool or cotton used for knitting warm sweaters, scarves, and blankets.' },
+        { name: 'Yogurt', icon: '🥣', cat: 'Food', desc: 'Yogurt is a creamy, healthy dairy food made from milk, delicious with fresh fruit and honey.' }
+      ],
+      Z: [
+        { name: 'Zebra', icon: '🦓', cat: 'Animal', desc: 'A zebra is an African wild horse famous for its bold black-and-white stripes—no two zebras have the exact same pattern!' },
+        { name: 'Zipper', icon: '🤐', cat: 'Everyday', desc: 'A zipper has interlocking metal or plastic teeth that slide together to fasten jackets, backpacks, and bags.' },
+        { name: 'Zoo', icon: '🦁', cat: 'Place', desc: 'A zoo is a park where animals from around the world are cared for and where visitors can learn about wildlife.' },
+        { name: 'Zucchini', icon: '🥒', cat: 'Vegetable', desc: 'A zucchini is a smooth green summer squash vegetable that can be sliced, grilled, or baked into bread.' },
+        { name: 'Zeppelin', icon: '🎈', cat: 'Vehicle', desc: 'A zeppelin is a giant cigar-shaped airship filled with gas so it can float smoothly through the sky.' }
+      ]
+    };
+
+    
+    // Accurate, natural Urdu translations for all 130 A-Z objects
+    const URDU_TRANSLATIONS = {
+      'Apple': 'سیب ایک میٹھا اور کرکرا پھل ہے جو درختوں پر اگتا ہے۔ یہ سرخ، سبز اور پیلے رنگوں میں آتا ہے اور صحت کے لیے بہت مفید ہے۔',
+      'Airplane': 'ہوائی جہاز پروں اور انجنوں والی ایک اڑنے والی سواری ہے۔ یہ مسافروں کو آسمان کی بلندیوں میں شہروں اور سمندروں کے پار لے جاتا ہے۔',
+      'Ant': 'چیونٹی ایک چھوٹا اور محنتی کیڑا ہے جو زمین کے نیچے بڑی بستیوں میں رہتی ہے۔ چیونٹی اپنے وزن سے کئی گنا زیادہ بوجھ اٹھا سکتی ہے۔',
+      'Anchor': 'لنگر لوہے کا ایک بھاری آلہ ہے جسے جہاز سے پانی میں ڈالا جاتا ہے تاکہ جہاز ایک جگہ رکا رہے۔',
+      'Astronaut': 'خلا باز ایک تربیت یافتہ مسافر ہوتا ہے جو راکٹ کے ذریعے خلا میں جا کر چاند اور ستاروں کی تحقیق کرتا ہے۔',
+      'Ball': 'گیند ایک گول چیز ہے جو فٹبال، کرکٹ اور باسکٹ بال جیسے کھیلوں میں استعمال ہوتی ہے۔',
+      'Banana': 'کیلا ایک لمبا، پیلا اور میٹھا پھل ہے جو گرم علاقوں میں گچھوں کی شکل میں اگتا ہے اور فوری توانائی دیتا ہے۔',
+      'Butterfly': 'تتلی ایک خوبصورت رنگ برنگا کیڑا ہے جس کے چار نازک پر ہوتے ہیں۔ یہ پہلے سنڈی ہوتی ہے اور پھر تتلی بنتی ہے۔',
+      'Bicycle': 'سائیکل دو پہیوں والی سواری ہے جو پیروں سے پیڈل چلا کر چلتی ہے۔ یہ ورزش اور سفر کا بہترین ذریعہ ہے۔',
+      'Boat': 'کشتی پانی پر تیرنے والی سواری ہے جو دریاؤں، جھیلوں اور سمندروں میں سفر کے لیے استعمال ہوتی ہے۔',
+      'Cat': 'بلی ایک پیارا اور نرم بالوں والا پالتو جانور ہے۔ بلی کی آنکھیں رات کو بھی تیز دیکھ سکتی ہیں۔',
+      'Car': 'کار چار پہیوں والی گاڑی ہے جو سڑکوں پر چلتی ہے اور لوگوں کو اسکول، دفتر اور سیر پر لے جاتی ہے۔',
+      'Camera': 'کیمرہ روشنی اور لینز کی مدد سے خوبصورت لمحوں کی تصویریں اور ویڈیوز بنانے کے کام آتا ہے۔',
+      'Cake': 'کیک ایک میٹھا اور مزیدار میٹھا ہے جسے سالگرہ اور خوشی کے مواقع پر سجایا جاتا ہے۔',
+      'Clock': 'گھڑی ہمیں گھنٹے، منٹ اور سیکنڈ کے ذریعے دن اور رات کا صحیح وقت بتاتی ہے۔',
+      'Dog': 'کتا ایک وفادار اور دوستانہ جانور ہے جسے گھومنا اور کھیلنا پسند ہے۔ کتے کی سونگھنے کی حس بہت تیز ہوتی ہے۔',
+      'Drum': 'ڈھول ایک موسیقی کا آلہ ہے جسے ہاتھ یا چھڑیوں سے بجا کر خوبصورت تال پیدا کی جاتی ہے۔',
+      'Duck': 'بطخ ایک آبی پرندہ ہے جس کے جالی دار پاؤں اسے تالاب اور جھیل میں آسانی سے تیرنے میں مدد دیتے ہیں۔',
+      'Diamond': 'ہیرا ایک چمکدار اور انتہائی مضبوط قدرتی پتھر ہے جو زمین کی گہرائی میں لاکھوں سال میں بنتا ہے۔',
+      'Dolphin': 'ڈولفن سمندر کی ایک ذہین اور کھیلنے والی مچھلی نما ممالیہ ہے جو آوازوں کے ذریعے بات کرتی ہے۔',
+      'Elephant': 'ہاتھی زمین پر رہنے والا سب سے بڑا جانور ہے۔ یہ اپنی لمبی سونڈ سے پانی پیتا اور خوراک اٹھاتا ہے۔',
+      'Egg': 'انڈا پرندوں اور کچھ جانوروں سے ملتا ہے اور ناشتے کے لیے ایک صحت بخش غذا ہے۔',
+      'Eagle': 'عقاب ایک طاقتور شکاری پرندہ ہے جس کے بڑے پر اور تیز نظر ہوتی ہے۔',
+      'Envelope': 'لفافہ کاغذ کا ایک تہہ شدہ غلاف ہے جس میں خط یا کارڈ رکھ کر ڈاک کے ذریعے بھیجا جاتا ہے۔',
+      'Earth': 'زمین ہمارا گھر ہے اور سورج سے تیسرا سیارہ ہے۔ اس پر نیلے سمندر، ہرے جنگل اور بلند پہاڑ ہیں۔',
+      'Fish': 'مچھلی پانی میں رہنے والا جانور ہے جو گلپھڑوں سے سانس لیتی ہے اور پنکھوں کی مدد سے تیرتی ہے۔',
+      'Flower': 'پھول پودے کا خوبصورت اور خوشبودار حصہ ہے جو تتلیوں اور شہد کی مکھیوں کو اپنی طرف کھینچتا ہے۔',
+      'Frog': 'مینڈک پانی اور خشکی دونوں جگہ رہ سکتا ہے۔ اس کی مضبوط پچھلی ٹانگیں اسے اونچی چھلانگ لگانے میں مدد دیتی ہیں۔',
+      'Flag': 'جھنڈا رنگ برنگے کپڑے کا نشان ہوتا ہے جو کسی ملک، ٹیم یا تقریب کی پہچان ہوتا ہے۔',
+      'Firetruck': 'فائر ٹرک ایک سرخ رنگ کی ہنگامی گاڑی ہے جس میں سیڑھی اور پانی کے پائپ ہوتے ہیں تاکہ آگ بجھائی جا سکے۔',
+      'Giraffe': 'زرافہ زمین کا سب سے لمبا جانور ہے جو اپنی لمبی گردن سے اونچے درختوں کے پتے کھاتا ہے۔',
+      'Guitar': 'گٹار تاروں والا ایک ساز ہے جسے انگلیوں سے بجا کر سریلی دھنیں نکالی جاتی ہیں۔',
+      'Grapes': 'انگور چھوٹے اور رسیلے پھل ہیں جو بیلوں پر گچھوں کی شکل میں سبز، سرخ یا جامنی رنگ میں اگتے ہیں۔',
+      'Glasses': 'عینک میں لگے شیشے لوگوں کو صاف پڑھنے اور دور کی چیزیں دیکھنے میں مدد دیتے ہیں۔',
+      'Globe': 'گلوب زمین کا ایک گول ماڈل ہے جو تمام براعظموں، ملکوں اور سمندروں کو دکھاتا ہے۔',
+      'Hat': 'ٹوپی سر پر پہنی جاتی ہے تاکہ سردی سے بچا جا سکے یا تیز دھوپ سے چہرے کو سایہ ملے۔',
+      'House': 'گھر وہ محفوظ جگہ ہے جہاں خاندان اکٹھے رہتے، کھانا کھاتے اور آرام کرتے ہیں۔',
+      'Horse': 'گھوڑا ایک تیز رفتار اور طاقتور جانور ہے جس پر لوگ ہزاروں سال سے سواری کرتے آ رہے ہیں۔',
+      'Helicopter': 'ہیلی کاپٹر ایک ایسا طیارہ ہے جو اوپر لگے پنکھوں کی مدد سے سیدھا اوپر اڑ سکتا ہے اور چھوٹی جگہ پر اتر سکتا ہے۔',
+      'Heart': 'دل ہمارے سینے میں ایک اہم عضو ہے جو پورے جسم میں خون پہنچاتا ہے اور محبت کی علامت بھی ہے۔',
+      'Ice Cream': 'آئس کریم دودھ اور چینی سے بنی ایک ٹھنڈی اور میٹھی چیز ہے جو گرمیوں میں بہت شوق سے کھائی جاتی ہے۔',
+      'Igloo': 'اگلو برف کے ٹکڑوں سے بنا ایک گنبد نما گھر ہے جو سرد برفانی علاقوں میں گرمی اندر روکتا ہے۔',
+      'Island': 'جزیرہ زمین کا وہ ٹکڑا ہے جو چاروں طرف سے پانی سے گھرا ہوتا ہے۔',
+      'Iguana': 'اگوانا ایک سبز چھپکلی نما جانور ہے جس کی پیٹھ پر کانٹے دار ابھار ہوتے ہیں اور اسے دھوپ سینکنا پسند ہے۔',
+      'Iron': 'لوہا ایک مضبوط چاندی جیسی دھات ہے جسے مقناطیس اپنی طرف کھینچتا ہے۔',
+      'Jacket': 'جیکٹ ایک گرم کوٹ ہے جو سرد ہوا اور بارش سے بچنے کے لیے شرٹ کے اوپر پہنا جاتا ہے۔',
+      'Jellyfish': 'جیلی فش سمندر میں رہنے والی ایک نرم اور شفاف مخلوق ہے جو پانی کی لہروں کے ساتھ تیرتی ہے۔',
+      'Jet': 'جیٹ ایک بہت تیز رفتار ہوائی جہاز ہے جو طاقتور انجن کی مدد سے آسمان میں اڑتا ہے۔',
+      'Jar': 'مرتبان شیشے یا پلاسٹک کا ڈھکن والا برتن ہے جس میں شہد، مربہ یا اچار محفوظ رکھا جاتا ہے۔',
+      'Jeep': 'جیپ ایک مضبوط گاڑی ہے جو کچے راستوں، پہاڑوں اور ناہموار زمین پر آسانی سے چل سکتی ہے۔',
+      'Kite': 'پتنگ کاغذ اور ہلکی لکڑی سے بنی چیز ہے جو ڈور کی مدد سے تیز ہوا میں آسمان پر اڑتی ہے۔',
+      'Kangaroo': 'کینگرو آسٹریلیا کا ایک جانور ہے جو لمبی چھلانگیں لگاتا ہے اور اپنے بچے کو پیٹ کی تھیلی میں رکھتا ہے۔',
+      'Key': 'چابی دھات کا ایک چھوٹا آلہ ہے جو تالے اور دروازے کھولنے اور بند کرنے کے کام آتا ہے۔',
+      'Kettle': 'کیتلی پانی ابالنے اور چائے یا قہوہ بنانے کے لیے استعمال ہونے والا برتن ہے۔',
+      'Kiwi': 'کیوی ایک بھورا پھل ہے جس کے اندر روشن سبز رنگ کا کھٹا میٹھا گودا اور چھوٹے کالے بیج ہوتے ہیں۔',
+      'Lion': 'شیر جنگل کا بادشاہ کہلاتا ہے۔ نر شیر کے سر کے گرد سنہری بالوں کی گھنی ایال ہوتی ہے۔',
+      'Lamp': 'لیمپ میں بلب لگا ہوتا ہے جو رات کے وقت کمرے کو روشن کرتا ہے تاکہ ہم آسانی سے پڑھ سکیں۔',
+      'Leaf': 'پتا درختوں اور پودوں پر اگتا ہے اور سورج کی روشنی سے پودے کے لیے خوراک بناتا ہے۔',
+      'Lemon': 'لیموں ایک پیلا اور ترش پھل ہے جس کے رس سے مزیدار شربت اور لیمونیڈ بنایا جاتا ہے۔',
+      'Ladder': 'سیڑھی ہمیں اونچی جگہوں، الماریوں اور چھت پر محفوظ طریقے سے چڑھنے میں مدد دیتی ہے۔',
+      'Moon': 'چاند زمین کا قدرتی سیارہ ہے جو رات کے آسمان میں سورج کی روشنی منعکس کر کے چمکتا ہے۔',
+      'Monkey': 'بندر ایک چالاک اور پھرتیلا جانور ہے جو درختوں پر چڑھنے اور شاخوں پر جھولنے کا شوقین ہوتا ہے۔',
+      'Mountain': 'پہاڑ زمین کی ایک بہت بلند چوٹی ہوتی ہے جس پر اکثر برف جمی رہتی ہے۔',
+      'Magnet': 'مقناطیس ایک ایسا آلہ ہے جو لوہے اور اسٹیل کی چیزوں کو اپنی طرف کھینچ لیتا ہے۔',
+      'Mango': 'آم پھلوں کا بادشاہ کہلاتا ہے۔ یہ ایک میٹھا اور رسیلا پیلا پھل ہے جو گرمیوں میں ملتا ہے۔',
+      'Nest': 'گھونسلہ تنکوں اور پتوں سے بنا پرندوں کا گھر ہے جہاں وہ انڈے دیتے اور بچوں کی دیکھ بھال کرتے ہیں۔',
+      'Necklace': 'ہار موتیوں یا زنجیر کا ایک خوبصورت زیور ہے جو گلے میں پہنا جاتا ہے۔',
+      'Notebook': 'کاپی کاغذ کے صفحات پر مشتمل ہوتی ہے جس میں ہم لکھتے، حساب حل کرتے اور تصویریں بناتے ہیں۔',
+      'Narwhal': 'ناروہال برفیلے سمندر کی ایک خاص وہیل ہے جس کے آگے ایک لمبا پیچ دار دانت ہوتا ہے۔',
+      'Nut': 'خشک میوہ جیسے بادام اور اخروٹ سخت خول کے اندر ہوتے ہیں اور بہت طاقتور غذا ہیں۔',
+      'Owl': 'الو رات کو جاگنے والا پرندہ ہے جس کی بڑی آنکھیں اور خاموش پر ہوتے ہیں۔',
+      'Orange': 'مالٹا یا نارنگی وٹامن سی سے بھرپور ایک گول اور رسیلا پھل ہے۔',
+      'Octopus': 'آکٹوپس سمندر کا ایک ذہین جانور ہے جس کے آٹھ بازو اور تین دل ہوتے ہیں۔',
+      'Onion': 'پیاز زمین کے نیچے اگنے والی سبزی ہے جو سالن اور سلاد کا ذائقہ بڑھاتی ہے۔',
+      'Ocean': 'سمندر نمکین پانی کا بہت بڑا ذخیرہ ہے جو زمین کے زیادہ تر حصے پر پھیلا ہوا ہے۔',
+      'Penguin': 'پینگوئن سفید اور کالے رنگ کا پرندہ ہے جو اڑ نہیں سکتا لیکن برفیلے پانی میں بہت تیز تیرتا ہے۔',
+      'Piano': 'پیانو ایک بڑا ساز ہے جس کے سفید اور کالے بٹن دبا کر خوبصورت موسیقی بجائی جاتی ہے۔',
+      'Pineapple': 'انناس ایک میٹھا اور رسیلا پھل ہے جس کے اوپر کانٹے دار پتے ہوتے ہیں۔',
+      'Pencil': 'پینسل لکڑی کی بنی ہوتی ہے جس سے ہم کاغذ پر لکھتے اور ڈرائنگ بناتے ہیں۔',
+      'Parachute': 'پیراشوٹ ہوا سے بھرنے والی ایک بڑی چھتری ہے جو بلندی سے محفوظ طریقے سے نیچے اترنے میں مدد دیتی ہے۔',
+      'Queen': 'ملکہ کسی سلطنت کی حکمران ہوتی ہے اور شطرنج کے کھیل کا سب سے طاقتور مہرہ بھی ہے۔',
+      'Quilt': 'رضائی رنگ برنگے کپڑوں اور روئی سے بنی گرم چادر ہے جو سردیوں میں اوڑھی جاتی ہے۔',
+      'Quail': 'بٹیر ایک چھوٹا سا پرندہ ہے جو زمین پر چلتا ہے اور اس کے سر پر ایک پیارا تاج سا ہوتا ہے۔',
+      'Question Mark': 'سوالیہ نشان جملے کے آخر میں اس وقت لگایا جاتا ہے جب کوئی سوال پوچھا جائے۔',
+      'Quartz': 'کوارٹز ایک چمکدار قدرتی قلمی پتھر ہے جو گھڑیوں میں صحیح وقت رکھنے کے لیے بھی استعمال ہوتا ہے۔',
+      'Rabbit': 'خرگوش لمبے کانوں والا ایک معصوم جانور ہے جو تیزی سے پھدک پھدک کر دوڑتا ہے۔',
+      'Rainbow': 'قوسِ قزح بارش کے بعد آسمان پر سات خوبصورت رنگوں کی کمان کی صورت میں نظر آتی ہے۔',
+      'Rocket': 'راکٹ ایک طاقتور خلائی گاڑی ہے جو خلا بازوں اور سیٹلائٹس کو خلا میں لے جاتی ہے۔',
+      'Ring': 'انگوٹھی انگلی میں پہننے کا ایک گول اور خوبصورت زیور ہے۔',
+      'Robot': 'روبوٹ ایک جدید مشین ہے جسے کمپیوٹر کے ذریعے پروگرام کر کے مختلف کام لیے جاتے ہیں۔',
+      'Sun': 'سورج ہمارے نظامِ شمسی کا روشن ستارہ ہے جو زمین کو روزانہ روشنی اور گرمی دیتا ہے۔',
+      'Star': 'ستارہ رات کے آسمان میں چمکتا ہوا گرم گیس کا ایک بہت بڑا گولا ہے۔',
+      'Strawberry': 'اسٹرابیری ایک سرخ، میٹھا اور خوشبودار پھل ہے جس کے اوپر چھوٹے چھوٹے بیج ہوتے ہیں۔',
+      'Ship': 'بحری جہاز ایک بہت بڑا جہاز ہے جو مسافروں اور سامان کو سمندروں کے پار لے جاتا ہے۔',
+      'Sunflower': 'سورج مکھی کا بڑا پیلا پھول سورج کی روشنی کی طرف اپنا رخ موڑ لیتا ہے۔',
+      'Tiger': 'چیتا یا ٹائیگر بلی کے خاندان کا سب سے بڑا جنگلی جانور ہے جس کے جسم پر کالی دھاریاں ہوتی ہیں۔',
+      'Train': 'ریل گاڑی لوہے کی پٹریوں پر چلتی ہے اور ایک ساتھ بہت سے مسافروں کو لے جاتی ہے۔',
+      'Tree': 'درخت ایک بڑا پودا ہے جو ہمیں سایہ، پھل، لکڑی اور سانس لینے کے لیے صاف آکسیجن دیتا ہے۔',
+      'Telescope': 'دوربین کی مدد سے ہم آسمان میں دور موجود چاند، ستاروں اور سیاروں کو قریب سے دیکھ سکتے ہیں۔',
+      'Turtle': 'کچھوا ایک ایسا جانور ہے جس کی پیٹھ پر سخت خول ہوتا ہے جو اس کی حفاظت کرتا ہے۔',
+      'Umbrella': 'چھتری ہمیں تیز بارش میں بھیگنے اور دھوپ کی گرمی سے بچاتی ہے۔',
+      'Unicorn': 'یونیکورن کہانیوں کا ایک خیالی گھوڑا ہے جس کے ماتھے پر ایک خوبصورت سینگ ہوتا ہے۔',
+      'Unicycle': 'یونی سائیکل ایک پہیے والی سائیکل ہے جسے چلانے کے لیے بہت اچھے توازن کی ضرورت ہوتی ہے۔',
+      'Ukulele': 'یوکولیلی چار تاروں والا ایک چھوٹا ساز ہے جو خوشگوار دھنیں بجاتا ہے۔',
+      'Urn': 'صراحی یا گلدان مٹی یا دھات کا بنا ایک خوبصورت برتن ہوتا ہے۔',
+      'Violin': 'وائلن لکڑی کا ایک ساز ہے جسے کمان سے بجا کر سریلی آواز نکالی جاتی ہے۔',
+      'Volcano': 'آتش فشاں ایک ایسا پہاڑ ہے جس کے اندر سے گرم لاوا اور دھواں نکلتا ہے۔',
+      'Van': 'وین ایک کشادہ گاڑی ہے جو بچوں کو اسکول لے جانے یا سامان پہنچانے کے کام آتی ہے۔',
+      'Vase': 'گلدان شیشے یا مٹی کا برتن ہے جس میں تازہ پھول سجا کر رکھے جاتے ہیں۔',
+      'Vulture': 'گدھ بڑے پروں والا ایک اونچا اڑنے والا پرندہ ہے جو قدرتی ماحول کو صاف رکھتا ہے۔',
+      'Whale': 'وہیل سمندر کا سب سے بڑا جانور ہے۔ نیلی وہیل دنیا کا سب سے بڑا جاندار ہے۔',
+      'Watch': 'کلائی کی گھڑی ہمیں ہر وقت صحیح ٹائم دیکھنے میں مدد دیتی ہے۔',
+      'Watermelon': 'تربوز گرمیوں کا ایک بڑا، سبز اور اندر سے سرخ میٹھا پھل ہے جو پانی سے بھرپور ہوتا ہے۔',
+      'Windmill': 'پن چکی ہوا کی طاقت سے چلتی ہے اور اناج پیسنے یا بجلی بنانے کے کام آتی ہے۔',
+      'Wagon': 'ریڑھی یا ویگن چار پہیوں والی گاڑی ہے جس میں سامان یا کھلونے رکھ کر کھینچے جاتے ہیں۔',
+      'Xylophone': 'زائلوفون لکڑی کی پٹیوں والا ایک ساز ہے جسے بجانے سے میٹھی آواز نکلتی ہے۔',
+      'X-ray': 'ایکس رے ایک خاص شعاع ہے جس سے ڈاکٹر جسم کے اندر ہڈیوں کی تصویر دیکھتے ہیں۔',
+      'X-ray Fish': 'ایکس رے مچھلی ایک چھوٹی شفاف مچھلی ہے جس کے اندر کی ہڈیاں باہر سے نظر آتی ہیں۔',
+      'Xigua': 'شیگوا تربوز کا چینی نام ہے جو گرمیوں کا ایک رسیلا پھل ہے۔',
+      'Xenops': 'زیناپس جنگل کا ایک چھوٹا پرندہ ہے جو درختوں کی چھال میں کیڑے تلاش کرتا ہے۔',
+      'Yo-yo': 'یو یو ڈوری سے بندھا ایک گھومنے والا کھلونا ہے جو نیچے جا کر واپس ہاتھ میں آتا ہے۔',
+      'Yacht': 'یاٹ ایک خوبصورت اور تیز رفتار کشتی ہے جو سمندر کی سیر کے لیے استعمال ہوتی ہے۔',
+      'Yak': 'یاک برفیلے پہاڑوں میں رہنے والا لمبے بالوں اور مڑے ہوئے سینگوں والا جانور ہے۔',
+      'Yarn': 'اون کا دھاگہ جس سے سردیوں کے گرم سویٹر، ٹوپیاں اور مفلر بنے جاتے ہیں۔',
+      'Yogurt': 'دہی دودھ سے بننے والی ایک صحت بخش غذا ہے جو پھلوں یا شہد کے ساتھ بہت مزیدار لگتی ہے۔',
+      'Zebra': 'زیبرا افریقہ کا ایک جنگلی گھوڑا ہے جس کے جسم پر سیاہ اور سفید دھاریاں ہوتی ہیں۔',
+      'Zipper': 'زپ جیکٹ، بستے اور کپڑوں کو آسانی سے بند کرنے اور کھولنے کے کام آتی ہے۔',
+      'Zoo': 'چڑیا گھر وہ جگہ ہے جہاں مختلف جانوروں اور پرندوں کو رکھا جاتا ہے تاکہ لوگ انہیں دیکھ سکیں۔',
+      'Zucchini': 'توری یا زکینی ایک سبز رنگ کی صحت بخش سبزی ہے جو کھانوں میں پکائی جاتی ہے۔',
+      'Zeppelin': 'زیپلین گیس سے بھرا ہوا ایک بڑا ہوائی غبارہ نما جہاز ہے جو آسمان میں تیرتا ہے۔'
+    };
+
+    let selectedLetter = 'A';
+    let selectedObject = null;
+
+    const alphabetGrid = document.getElementById('alphabetGrid');
+    const activeLetterBadge = document.getElementById('activeLetterBadge');
+    const objectsLetterSpan = document.getElementById('objectsLetterSpan');
+    const objectsGrid = document.getElementById('objectsGrid');
+    const detailSection = document.getElementById('detailSection');
+    const detailImageBox = document.getElementById('detailImageBox');
+    const detailLetterLine = document.getElementById('detailLetterLine');
+    const detailTitle = document.getElementById('detailTitle');
+    const detailCategory = document.getElementById('detailCategory');
+    const detailDesc = document.getElementById('detailDesc');
+    const backToObjectsBtn = document.getElementById('backToObjectsBtn');
+    const readAloudBtn = document.getElementById('readAloudBtn');
+
+    // Cache Wikipedia thumbnails so each object loads a real image when online, with clean emoji fallback
+    const imageCache = {};
+
+    async function fetchObjectPhoto(name, imgEl, fallbackEl) {
+      if (imageCache[name]) {
+        imgEl.src = imageCache[name];
+        imgEl.classList.remove('hidden');
+        fallbackEl.classList.add('hidden');
+        return;
+      }
+      try {
+        const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(name)}`);
+        const data = await res.json();
+        const url = data.thumbnail && data.thumbnail.source;
+        if (url) {
+          imageCache[name] = url;
+          imgEl.src = url;
+          imgEl.classList.remove('hidden');
+          fallbackEl.classList.add('hidden');
+        }
+      } catch {
+        // Keep crisp emoji fallback when offline
+      }
+    }
+
+    function renderAlphabet() {
+      alphabetGrid.innerHTML = '';
+      Object.keys(AZ_OBJECTS).forEach((letter) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = letter;
+        const isActive = letter === selectedLetter;
+        btn.className = `letter-btn h-11 rounded-2xl font-bold text-lg border-2 ${
+          isActive
+            ? 'active'
+            : 'bg-sky-50 hover:bg-sky-100 border-sky-200 text-sky-900'
+        }`;
+        btn.addEventListener('click', () => {
+          selectedLetter = letter;
+          selectedObject = null;
+          detailSection.classList.add('hidden');
+          renderAlphabet();
+          renderObjects();
+        });
+        alphabetGrid.appendChild(btn);
+      });
+      activeLetterBadge.textContent = selectedLetter;
+      objectsLetterSpan.textContent = selectedLetter;
+    }
+
+    function renderObjects() {
+      objectsGrid.innerHTML = '';
+      const list = AZ_OBJECTS[selectedLetter] || [];
+      list.forEach((obj) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'obj-card bg-white rounded-3xl p-4 border-4 border-emerald-200 hover:border-amber-400 text-center flex flex-col items-center gap-3 pop-in cursor-pointer';
+
+        card.innerHTML = `
+          <div class="w-full h-36 rounded-2xl bg-slate-50 border border-slate-200 p-2 flex items-center justify-center overflow-hidden">
+            <span class="text-6xl obj-fallback">${obj.icon}</span>
+            <img alt="${obj.name}" class="hidden max-h-32 w-auto max-w-full object-contain rounded-xl obj-img" />
+          </div>
+          <div>
+            <div class="text-lg font-bold text-slate-900">${obj.name}</div>
+            <div class="text-xs font-semibold text-emerald-700 mt-0.5">Click to read →</div>
+          </div>
+        `;
+
+        const imgEl = card.querySelector('.obj-img');
+        const fallbackEl = card.querySelector('.obj-fallback');
+        fetchObjectPhoto(obj.name, imgEl, fallbackEl);
+
+        card.addEventListener('click', () => showObjectDetail(obj));
+        objectsGrid.appendChild(card);
+      });
+    }
+
+    function showObjectDetail(obj) {
+      selectedObject = obj;
+      detailLetterLine.textContent = `${selectedLetter} is for...`;
+      detailTitle.textContent = obj.name;
+      detailCategory.textContent = obj.cat;
+      detailDesc.textContent = obj.desc;
+
+      if (imageCache[obj.name]) {
+        detailImageBox.innerHTML = `<img src="${imageCache[obj.name]}" alt="${obj.name}" class="w-full h-full object-contain rounded-xl" />`;
+      } else {
+        detailImageBox.innerHTML = `<span class="text-8xl">${obj.icon}</span>`;
+      }
+
+      const urEl = document.getElementById('detailUrduDesc');
+      const accurateUrdu = URDU_TRANSLATIONS[obj.name] || obj.desc;
+      obj._urduText = accurateUrdu;
+      urEl.textContent = accurateUrdu;
+      urEl.classList.remove('hidden');
+
+      detailSection.classList.remove('hidden');
+      detailSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    backToObjectsBtn.addEventListener('click', () => {
+      stopAllSpeech();
+      detailSection.classList.add('hidden');
+      document.getElementById('objectsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    let currentAudio = null;
+    let isSpeaking = false;
+    let keepAliveTimer = null;
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    function setSpeakingUI(active) {
+      isSpeaking = active;
+      readAloudBtn.textContent = active ? '⏹ Stop Reading' : '🔊 Read Aloud (Urdu)';
+      readAloudBtn.className = active
+        ? 'px-3.5 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-sm transition'
+        : 'px-3.5 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 font-bold text-sm transition';
+    }
+
+    function stopAllSpeech() {
+      if (keepAliveTimer) { clearInterval(keepAliveTimer); keepAliveTimer = null; }
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio = null;
+      }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      setSpeakingUI(false);
+    }
+
+    // Split text into clean <=120-char clauses so neither TTS engine ever truncates
+    function splitIntoCleanChunks(text) {
+      const rawParts = text.split(/(?<=[.!?۔،؛])\s+/).filter((c) => c.trim().length > 0);
+      const chunks = [];
+      rawParts.forEach((part) => {
+        if (part.length <= 120) {
+          chunks.push(part.trim());
+        } else {
+          const words = part.split(/\s+/);
+          let buf = '';
+          words.forEach((w) => {
+            if ((buf + ' ' + w).trim().length > 120 && buf) {
+              chunks.push(buf.trim());
+              buf = w;
+            } else {
+              buf = (buf + ' ' + w).trim();
+            }
+          });
+          if (buf) chunks.push(buf);
+        }
+      });
+      return chunks;
+    }
+
+    function pickBestUrduVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const urVoices = window.speechSynthesis.getVoices().filter((v) => v.lang && v.lang.toLowerCase().startsWith('ur'));
+      if (!urVoices.length) return null;
+      return (
+        urVoices.find((v) => /natural|online|google/i.test(v.name) && v.lang.toLowerCase() === 'ur-pk') ||
+        urVoices.find((v) => /natural|online|google/i.test(v.name)) ||
+        urVoices.find((v) => v.lang.toLowerCase() === 'ur-pk') ||
+        urVoices[0]
+      );
+    }
+
+    function playGoogleTtsFallback(text) {
+      const chunks = splitIntoCleanChunks(text);
+      if (!chunks.length) { setSpeakingUI(false); return; }
+      let idx = 0;
+      setSpeakingUI(true);
+
+      function playNext() {
+        if (!isSpeaking || idx >= chunks.length) {
+          setSpeakingUI(false);
+          return;
+        }
+        const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=ur&client=tw-ob&q=${encodeURIComponent(chunks[idx])}`;
+        currentAudio = new Audio(url);
+        currentAudio.referrerPolicy = 'no-referrer';
+        currentAudio.onended = () => { idx++; playNext(); };
+        currentAudio.onerror = () => { idx++; playNext(); };
+        currentAudio.play().catch(() => { setSpeakingUI(false); });
+      }
+      playNext();
+    }
+
+    function speakUrdu(text) {
+      stopAllSpeech();
+      const urVoice = pickBestUrduVoice();
+      if (urVoice) {
+        const chunks = splitIntoCleanChunks(text);
+        if (!chunks.length) return;
+        setSpeakingUI(true);
+
+        // Chrome/Edge workaround: short delay after cancel() + periodic resume()
+        setTimeout(() => {
+          if (!isSpeaking) return;
+          keepAliveTimer = setInterval(() => {
+            if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
+              window.speechSynthesis.resume();
+            }
+          }, 4000);
+
+          chunks.forEach((chunk, i) => {
+            const utter = new SpeechSynthesisUtterance(chunk);
+            utter.voice = urVoice;
+            utter.lang = urVoice.lang;
+            utter.rate = 0.94;
+            if (i === chunks.length - 1) {
+              utter.onend = () => stopAllSpeech();
+              utter.onerror = () => stopAllSpeech();
+            }
+            window.speechSynthesis.speak(utter);
+          });
+        }, 60);
+        return;
+      }
+      playGoogleTtsFallback(text);
+    }
+
+    readAloudBtn.addEventListener('click', () => {
+      if (!selectedObject) return;
+      if (isSpeaking) {
+        stopAllSpeech();
+        return;
+      }
+      speakUrdu(selectedObject._urduText || URDU_TRANSLATIONS[selectedObject.name] || selectedObject.desc);
+    });
+
+    function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
+      const words = text.split(' ');
+      let line = '';
+      let currY = y;
+      for (let i = 0; i < words.length; i++) {
+        const testLine = line + words[i] + ' ';
+        if (ctx.measureText(testLine).width > maxWidth && i > 0) {
+          ctx.fillText(line.trim(), x, currY);
+          line = words[i] + ' ';
+          currY += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      if (line.trim()) ctx.fillText(line.trim(), x, currY);
+    }
+
+    async function downloadObjectCard() {
+      if (!selectedObject) return;
+      const canvas = document.createElement('canvas');
+      canvas.width = 720;
+      canvas.height = 960;
+      const ctx = canvas.getContext('2d');
+
+      // Card background
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(16, 16, canvas.width - 32, canvas.height - 32);
+
+      // Header
+      ctx.fillStyle = '#D97706';
+      ctx.font = 'bold 26px Fredoka, sans-serif';
+      ctx.fillText(`${selectedLetter} is for...`, 48, 74);
+
+      ctx.fillStyle = '#0F172A';
+      ctx.font = 'bold 44px Fredoka, sans-serif';
+      ctx.fillText(selectedObject.name, 48, 126);
+
+      // Vertical 3:4 image frame
+      const imgX = 160, imgY = 156, imgW = 400, imgH = 533;
+      ctx.fillStyle = '#F8FAFC';
+      ctx.fillRect(imgX, imgY, imgW, imgH);
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(imgX, imgY, imgW, imgH);
+
+      let drewPhoto = false;
+      if (imageCache[selectedObject.name]) {
+        try {
+          const imgRes = await fetch(imageCache[selectedObject.name]);
+          const blob = await imgRes.blob();
+          const blobUrl = URL.createObjectURL(blob);
+          await new Promise((resolve) => {
+            const im = new Image();
+            im.onload = () => {
+              const scale = Math.min(imgW / im.width, imgH / im.height);
+              const dw = im.width * scale;
+              const dh = im.height * scale;
+              ctx.save();
+              ctx.beginPath();
+              ctx.rect(imgX, imgY, imgW, imgH);
+              ctx.clip();
+              ctx.drawImage(im, imgX + (imgW - dw) / 2, imgY + (imgH - dh) / 2, dw, dh);
+              ctx.restore();
+              URL.revokeObjectURL(blobUrl);
+              drewPhoto = true;
+              resolve();
+            };
+            im.onerror = () => { URL.revokeObjectURL(blobUrl); resolve(); };
+            im.src = blobUrl;
+          });
+        } catch {
+          // Fallback to icon
+        }
+      }
+
+      if (!drewPhoto) {
+        ctx.font = '180px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(selectedObject.icon, imgX + imgW / 2, imgY + imgH / 2);
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+      }
+
+      // Description
+      ctx.fillStyle = '#334155';
+      ctx.font = '24px Fredoka, sans-serif';
+      wrapCanvasText(ctx, selectedObject.desc, 48, 738, canvas.width - 96, 36);
+
+      const safeName = selectedObject.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = `${selectedLetter}-${safeName}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    document.getElementById('downloadDetailBtn').addEventListener('click', downloadObjectCard);
+
+    // Init
+    renderAlphabet();
+    renderObjects();
+  </script>
+</body>
+</html>
